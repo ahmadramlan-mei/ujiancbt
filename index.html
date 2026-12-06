@@ -895,6 +895,265 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 }
 
 </style>
+
+<style id="cbt-tka-readability-refinement">
+/* PENEGASAN DESAIN TKA: kontras teks, keterbacaan, dan konsistensi seluruh panel */
+:root {
+  --tka-primary: #2878b9;
+  --tka-primary-dark: #1f5f94;
+  --tka-text: #1f2937;
+  --tka-muted: #475569;
+  --tka-border: #cbd5e1;
+  --tka-panel: #ffffff;
+}
+
+/* Teks utama seluruh aplikasi dibuat gelap dan tegas, bukan abu-abu pucat. */
+#view-admin, #view-guru, #view-siswa {
+  color: var(--tka-text) !important;
+}
+#view-admin .text-slate-400,
+#view-guru .text-slate-400,
+#view-siswa .text-slate-400,
+#view-admin .text-slate-500,
+#view-guru .text-slate-500,
+#view-siswa .text-slate-500,
+#view-admin .text-gray-400,
+#view-guru .text-gray-400,
+#view-siswa .text-gray-400 {
+  color: #475569 !important;
+}
+#view-admin .text-slate-600,
+#view-guru .text-slate-600,
+#view-siswa .text-slate-600,
+#view-admin .text-gray-500,
+#view-guru .text-gray-500,
+#view-siswa .text-gray-500 {
+  color: #334155 !important;
+}
+#view-admin h1, #view-admin h2, #view-admin h3,
+#view-guru h1, #view-guru h2, #view-guru h3,
+#view-siswa h1, #view-siswa h2, #view-siswa h3 {
+  color: #1e293b !important;
+  letter-spacing: .005em;
+}
+#view-admin p, #view-guru p, #view-siswa p,
+#view-admin label, #view-guru label, #view-siswa label,
+#view-admin th, #view-guru th, #view-siswa th,
+#view-admin td, #view-guru td, #view-siswa td {
+  text-shadow: none !important;
+}
+#view-admin input, #view-admin select, #view-admin textarea,
+#view-guru input, #view-guru select, #view-guru textarea,
+#view-siswa input, #view-siswa select, #view-siswa textarea {
+  color: #1e293b !important;
+  background-color: #fff !important;
+  border: 1px solid #aebdcb !important;
+  font-size: 14px !important;
+}
+#view-admin input::placeholder, #view-admin textarea::placeholder,
+#view-guru input::placeholder, #view-guru textarea::placeholder,
+#view-siswa input::placeholder, #view-siswa textarea::placeholder {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+
+/* Sidebar admin/guru: tulisan putih terang dengan status aktif yang jelas. */
+#view-admin > div:first-of-type,
+#view-guru > div:first-of-type {
+  background: #286a9f !important;
+}
+#view-admin > div:first-of-type h2,
+#view-admin > div:first-of-type p,
+#view-admin > div:first-of-type nav button,
+#view-guru > div:first-of-type h2,
+#view-guru > div:first-of-type p,
+#view-guru > div:first-of-type nav button {
+  color: #fff !important;
+}
+#view-admin > div:first-of-type nav button,
+#view-guru > div:first-of-type nav button {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  min-height: 42px;
+}
+#view-admin > div:first-of-type nav button.bg-blue-600,
+#view-admin > div:first-of-type nav button.bg-blue-700,
+#view-guru > div:first-of-type nav button.bg-indigo-600 {
+  background: #174b75 !important;
+  color: #fff !important;
+  box-shadow: inset 3px 0 0 #fbbf24 !important;
+}
+#view-admin > div:first-of-type nav button:hover,
+#view-guru > div:first-of-type nav button:hover {
+  background: #1e5682 !important;
+  color: #fff !important;
+}
+
+/* Judul, kartu, tabel dan form dashboard dibuat lebih tegas. */
+#view-admin #judul-halaman-admin {
+  color: #173b5b !important;
+  font-size: 25px !important;
+  font-weight: 750 !important;
+}
+#view-admin .bg-white, #view-guru .bg-white {
+  background: #fff !important;
+  border: 1px solid #cbd5e1 !important;
+}
+#view-admin table, #view-guru table {
+  color: #1e293b !important;
+}
+#view-admin thead, #view-guru thead {
+  background: #e4edf5 !important;
+}
+#view-admin th, #view-guru th {
+  color: #203b53 !important;
+  font-weight: 700 !important;
+}
+#view-admin td, #view-guru td {
+  color: #334155 !important;
+}
+#view-admin button, #view-guru button {
+  font-weight: 600 !important;
+}
+#view-admin .text-blue-600, #view-guru .text-blue-600,
+#view-admin .text-indigo-600, #view-guru .text-indigo-600 {
+  color: #155b91 !important;
+}
+
+/* Layar peserta: mengikuti susunan TKA, dengan area soal lapang dan teks nyaman. */
+#view-siswa > header {
+  background: #f8fafc !important;
+  border-bottom: 2px solid #2878b9 !important;
+}
+#view-siswa > header h1 {
+  color: #173b5b !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+#view-siswa > header p {
+  color: #334155 !important;
+  font-size: 13px !important;
+}
+#view-siswa > header #info-mapel-siswa {
+  color: #075b9a !important;
+  font-weight: 700 !important;
+}
+#view-siswa > header .bg-slate-800 {
+  background: #e7f0f8 !important;
+  border: 1px solid #9fb8cf !important;
+  color: #173b5b !important;
+}
+#view-siswa #timer {
+  color: #173b5b !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+#view-siswa > main > div:first-child > div:first-child {
+  border: 1px solid #b9c9d8 !important;
+  border-top: 4px solid #2878b9 !important;
+  padding: 26px !important;
+}
+#view-siswa h2, #view-siswa h3 {
+  color: #173b5b !important;
+}
+#view-siswa #nomor-soal {
+  color: #075b9a !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+}
+#view-siswa #tipe-soal-label {
+  color: #334155 !important;
+  background: #eaf1f7 !important;
+  border: 1px solid #cbd5e1 !important;
+  font-weight: 600 !important;
+}
+#view-siswa #teks-soal {
+  color: #172b3d !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  line-height: 1.8 !important;
+}
+#view-siswa #opsi-jawaban,
+#view-siswa #opsi-jawaban * {
+  color: #26384a;
+}
+#view-siswa #opsi-jawaban label,
+#view-siswa #opsi-jawaban button,
+#view-siswa #opsi-jawaban > div {
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+}
+#view-siswa #opsi-jawaban label {
+  border: 1px solid #c5d1dc !important;
+  background: #fff !important;
+}
+#view-siswa #opsi-jawaban label:hover {
+  background: #eff6fc !important;
+  border-color: #2878b9 !important;
+}
+#view-siswa > main > div:last-child > div {
+  border: 1px solid #b9c9d8 !important;
+  border-top: 4px solid #2878b9 !important;
+}
+#view-siswa > main > div:last-child h3 {
+  color: #173b5b !important;
+  font-size: 17px !important;
+  font-weight: 750 !important;
+}
+#view-siswa #grid-soal button {
+  color: #26384a !important;
+  border: 1px solid #aebdcb !important;
+  background: #fff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+#view-siswa #grid-soal button.bg-blue-600,
+#view-siswa #grid-soal button[class*="bg-blue"] {
+  background: #2878b9 !important;
+  border-color: #1f5f94 !important;
+  color: #fff !important;
+}
+#view-siswa #grid-soal button.bg-yellow-400,
+#view-siswa #grid-soal button[class*="bg-yellow"] {
+  background: #ffd45c !important;
+  border-color: #c18b00 !important;
+  color: #3c2d00 !important;
+}
+#view-siswa > main > div:last-child .text-xs {
+  color: #334155 !important;
+  font-size: 12px !important;
+}
+#view-siswa > main > div:first-child > div:last-child button,
+#view-siswa > main > div:last-child button {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  min-height: 44px;
+}
+#view-siswa > main > div:first-child > div:last-child label {
+  border: 1px solid #c18b00 !important;
+}
+#view-siswa > main > div:first-child > div:last-child label span {
+  color: #3c2d00 !important;
+  font-weight: 700 !important;
+}
+
+/* Token dan halaman konfirmasi juga menggunakan tipografi yang terbaca. */
+#view-token h1, #view-token h2, #view-token p,
+#view-token label, #view-token button {
+  text-shadow: none !important;
+}
+#view-token p { color: #334155 !important; }
+#view-token input { color: #172b3d !important; background: #fff !important; }
+
+/* Ukuran huruf dan jarak pada perangkat kecil. */
+@media (max-width: 767px) {
+  #view-siswa #teks-soal { font-size: 16px !important; }
+  #view-siswa #opsi-jawaban label { font-size: 15px !important; }
+  #view-siswa > main > div:first-child > div:first-child { padding: 17px !important; }
+  #view-admin #judul-halaman-admin { font-size: 21px !important; }
+}
+</style>
+
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen relative overflow-x-hidden flex items-center justify-center">
 
