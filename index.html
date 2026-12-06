@@ -1755,7 +1755,11 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <p class="text-slate-500 mt-1">Unduh nilai yang tersimpan di database spreadsheet dalam format Excel (.xlsx).</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 md:p-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="filter-hasil-jenis" class="block text-sm font-medium text-slate-700 mb-1">Jenis Asesmen</label>
+                            <select id="filter-hasil-jenis" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none"><option value="Asesmen Harian">Asesmen Harian</option><option value="Asesmen Tengah Semester">Asesmen Tengah Semester</option><option value="Asesmen Akhir Semester">Asesmen Akhir Semester</option></select>
+                        </div>
                         <div>
                             <label for="filter-hasil-kelas" class="block text-sm font-medium text-slate-700 mb-1">Filter Kelas</label>
                             <select id="filter-hasil-kelas" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
@@ -1787,13 +1791,14 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                                     <th class="p-3 font-semibold">Kelas</th>
                                     <th class="p-3 font-semibold">Sesi</th>
                                     <th class="p-3 font-semibold">Mata Pelajaran</th>
+                                    <th class="p-3 font-semibold">Jenis Asesmen</th>
                                     <th class="p-3 font-semibold">Benar</th>
                                     <th class="p-3 font-semibold">Salah</th>
                                     <th class="p-3 font-semibold">Skor Akhir</th>
                                 </tr>
                             </thead>
                             <tbody id="tabel-hasil-ujian-admin" class="text-sm divide-y divide-slate-100">
-                                <tr><td colspan="10" class="p-8 text-center text-slate-500">Hasil ujian akan tampil di sini.</td></tr>
+                                <tr><td colspan="11" class="p-8 text-center text-slate-500">Hasil ujian akan tampil di sini.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1806,7 +1811,11 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <p class="text-slate-500 mt-1">Lihat jumlah dan persentase jawaban benar/salah untuk setiap soal, berdasarkan kelas dan mata pelajaran.</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 md:p-6">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label for="filter-analisis-jenis" class="block text-sm font-medium text-slate-700 mb-1">Jenis Asesmen</label>
+                            <select id="filter-analisis-jenis" onchange="document.getElementById('filter-analisis-siswa').value='Semua Siswa'" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none"><option value="Asesmen Harian">Asesmen Harian</option><option value="Asesmen Tengah Semester">Asesmen Tengah Semester</option><option value="Asesmen Akhir Semester">Asesmen Akhir Semester</option></select>
+                        </div>
                         <div>
                             <label for="filter-analisis-kelas" class="block text-sm font-medium text-slate-700 mb-1">Kelas</label>
                             <select id="filter-analisis-kelas" onchange="perbaruiFilterSiswaAnalisis()" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none"><option value="Semua Kelas">Semua Kelas</option></select>
@@ -2737,6 +2746,9 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     }
                     const kelasEl = document.getElementById("filter-hasil-kelas");
                     const mapelEl = document.getElementById("filter-hasil-mapel");
+                    const jenisEl = document.getElementById("filter-hasil-jenis");
+                    if (jenisEl.dataset.initialized !== "1") { jenisEl.value = res.jenisAsesmen || "Asesmen Harian"; jenisEl.dataset.initialized = "1"; }
+                    const jenisSebelum = jenisEl.value || res.jenisAsesmen || "Asesmen Harian";
                     const kelasSebelum = kelasEl.value || "Semua Kelas";
                     const mapelSebelum = mapelEl.value || "Semua Mapel";
                     kelasEl.innerHTML = '<option value="Semua Kelas">Semua Kelas</option>';
@@ -2751,21 +2763,23 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     });
                     if ([...kelasEl.options].some(o => o.value === kelasSebelum)) kelasEl.value = kelasSebelum;
                     if ([...mapelEl.options].some(o => o.value === mapelSebelum)) mapelEl.value = mapelSebelum;
+                    jenisEl.value = [...jenisEl.options].some(o => o.value === jenisSebelum) ? jenisSebelum : (res.jenisAsesmen || "Asesmen Harian");
                     cacheHasilUjianAdmin = [];
                     document.getElementById("hasil-ujian-info").textContent = "Pilih kelas dan mata pelajaran, lalu klik Tampilkan Hasil.";
                     document.getElementById("tabel-hasil-ujian-admin").innerHTML =
-                        '<tr><td colspan="10" class="p-8 text-center text-slate-500">Pilih filter kelas dan mata pelajaran, lalu klik Tampilkan Hasil.</td></tr>';
+                        '<tr><td colspan="11" class="p-8 text-center text-slate-500">Pilih jenis asesmen, kelas, dan mata pelajaran, lalu klik Tampilkan Hasil.</td></tr>';
                 })
                 .withFailureHandler(function(err) {
                     hideLoading();
                     showAlert("Koneksi Gagal", err && err.message ? err.message : "Gagal memuat filter hasil ujian.");
                 })
-                .getHasilUjianAdmin("", "", false);
+                .getHasilUjianAdmin("", "", false, document.getElementById("filter-hasil-jenis").value);
         }
 
         function muatHasilUjianAdmin() {
             const kelas = document.getElementById("filter-hasil-kelas").value || "Semua Kelas";
             const mapel = document.getElementById("filter-hasil-mapel").value || "Semua Mapel";
+            const jenis = document.getElementById("filter-hasil-jenis").value || "Asesmen Harian";
             showLoading("Mengambil hasil ujian dari spreadsheet...");
             google.script.run
                 .withSuccessHandler(function(res) {
@@ -2778,15 +2792,15 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     const tbody = document.getElementById("tabel-hasil-ujian-admin");
                     const info = document.getElementById("hasil-ujian-info");
                     tbody.innerHTML = "";
-                    info.textContent = "Ditemukan " + cacheHasilUjianAdmin.length + " hasil ujian sesuai filter.";
+                    info.textContent = "Jenis asesmen: " + jenis + ". Ditemukan " + cacheHasilUjianAdmin.length + " hasil ujian sesuai filter.";
                     if (!cacheHasilUjianAdmin.length) {
-                        tbody.innerHTML = '<tr><td colspan="10" class="p-8 text-center text-slate-500">Belum ada hasil ujian untuk filter ini.</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="11" class="p-8 text-center text-slate-500">Belum ada hasil ujian untuk filter ini.</td></tr>';
                         return;
                     }
                     cacheHasilUjianAdmin.forEach(function(item, index) {
                         const tr = document.createElement("tr");
                         tr.className = "hover:bg-slate-50";
-                        [index + 1, item.waktu, item.nisn, item.nama, item.kelas, item.sesi, item.mapel, item.benar, item.salah, item.skor]
+                        [index + 1, item.waktu, item.nisn, item.nama, item.kelas, item.sesi, item.mapel, item.jenisAsesmen, item.benar, item.salah, item.skor]
                             .forEach(function(value) {
                                 const td = document.createElement("td");
                                 td.className = "p-3 whitespace-nowrap";
@@ -2800,7 +2814,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     hideLoading();
                     showAlert("Koneksi Gagal", err && err.message ? err.message : "Gagal mengambil hasil ujian.");
                 })
-                .getHasilUjianAdmin(kelas, mapel, true);
+                .getHasilUjianAdmin(kelas, mapel, true, jenis);
         }
 
         let cacheAnalisisButirSoalAdmin = [];
@@ -2817,6 +2831,9 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     }
                     const kelasEl = document.getElementById("filter-analisis-kelas");
                     const mapelEl = document.getElementById("filter-analisis-mapel");
+                    const jenisEl = document.getElementById("filter-analisis-jenis");
+                    if (jenisEl.dataset.initialized !== "1") { jenisEl.value = res.jenisAsesmen || "Asesmen Harian"; jenisEl.dataset.initialized = "1"; }
+                    const jenisSebelum = jenisEl.value || res.jenisAsesmen || "Asesmen Harian";
                     const kelasSebelum = kelasEl.value || "Semua Kelas";
                     const mapelSebelum = mapelEl.value || "Semua Mapel";
                     kelasEl.innerHTML = '<option value="Semua Kelas">Semua Kelas</option>';
@@ -2825,12 +2842,13 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     (res.mapel || []).forEach(function(v) { const o=document.createElement("option"); o.value=v; o.textContent=v; mapelEl.appendChild(o); });
                     if ([...kelasEl.options].some(o => o.value === kelasSebelum)) kelasEl.value = kelasSebelum;
                     if ([...mapelEl.options].some(o => o.value === mapelSebelum)) mapelEl.value = mapelSebelum;
+                    jenisEl.value = [...jenisEl.options].some(o => o.value === jenisSebelum) ? jenisSebelum : (res.jenisAsesmen || "Asesmen Harian");
                     daftarSiswaAnalisisAdmin = res.siswa || [];
                     perbaruiFilterSiswaAnalisis(res.siswa || []);
                     renderAnalisisButirSoalAdmin(res);
                 })
                 .withFailureHandler(function(err) { hideLoading(); showAlert("Koneksi Gagal", err && err.message ? err.message : "Gagal memuat analisis butir soal."); })
-                .getAnalisisButirSoalAdmin("Semua Kelas", "Semua Mapel", "Semua Siswa");
+                .getAnalisisButirSoalAdmin("Semua Kelas", "Semua Mapel", "Semua Siswa", document.getElementById("filter-analisis-jenis").value);
         }
 
         function perbaruiFilterSiswaAnalisis(sumberSiswa) {
@@ -2856,11 +2874,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             const kelas = document.getElementById("filter-analisis-kelas").value || "Semua Kelas";
             const mapel = document.getElementById("filter-analisis-mapel").value || "Semua Mapel";
             const siswa = document.getElementById("filter-analisis-siswa").value || "Semua Siswa";
+            const jenis = document.getElementById("filter-analisis-jenis").value || "Asesmen Harian";
             showLoading("Menghitung analisis jawaban siswa...");
             google.script.run
                 .withSuccessHandler(function(res) { hideLoading(); if (!res || !res.status) { showAlert("Gagal", "Analisis tidak dapat dimuat."); return; } daftarSiswaAnalisisAdmin = res.siswa || daftarSiswaAnalisisAdmin; perbaruiFilterSiswaAnalisis(daftarSiswaAnalisisAdmin); document.getElementById("filter-analisis-siswa").value = siswa; renderAnalisisButirSoalAdmin(res); })
                 .withFailureHandler(function(err) { hideLoading(); showAlert("Koneksi Gagal", err && err.message ? err.message : "Gagal mengambil analisis butir soal."); })
-                .getAnalisisButirSoalAdmin(kelas, mapel, siswa);
+                .getAnalisisButirSoalAdmin(kelas, mapel, siswa, jenis);
         }
 
         function renderAnalisisButirSoalAdmin(res) {
@@ -2890,11 +2909,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             document.getElementById("analisis-total-parsial").textContent = totalParsial;
             document.getElementById("analisis-total-salah").textContent = totalSalah;
             const info = document.getElementById("analisis-soal-info");
-            info.textContent = cacheAnalisisButirSoalAdmin.length
+            const jenisAktif = document.getElementById("filter-analisis-jenis").value || res.jenisAsesmen || "Asesmen Harian";
+            info.textContent = "Jenis asesmen: " + jenisAktif + ". " + (cacheAnalisisButirSoalAdmin.length
                 ? (individual
                     ? "Analisis jawaban individu: " + (cacheAnalisisButirSoalAdmin[0].nama || "siswa") + ". Nilai parsial ditampilkan terpisah dari benar dan salah."
                     : "Dianalisis " + cacheAnalisisButirSoalAdmin.length + " butir soal. Nilai parsial dihitung terpisah dan kontribusinya tercermin pada % Skor.")
-                : "Belum ada data analisis per butir untuk filter ini. Data akan mulai tercatat setelah siswa mengumpulkan ujian menggunakan versi backend yang diperbarui.";
+                : "Belum ada data analisis per butir untuk filter ini. Data akan mulai tercatat setelah siswa mengumpulkan ujian menggunakan versi backend yang diperbarui.");
             const emptyCols = individual ? 9 : 12;
             if (!cacheAnalisisButirSoalAdmin.length) {
                 tbody.innerHTML = '<tr><td colspan="' + emptyCols + '" class="p-8 text-center text-slate-500">Belum ada data analisis untuk pilihan kelas, mata pelajaran, dan siswa ini.</td></tr>';
@@ -2927,13 +2947,13 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             if (!cacheAnalisisButirSoalAdmin.length) { showAlert("Tidak Ada Data", "Tampilkan analisis yang berisi data terlebih dahulu."); return; }
             const individual = (document.getElementById("filter-analisis-siswa").value || "Semua Siswa") !== "Semua Siswa";
             const rows=cacheAnalisisButirSoalAdmin.map(function(x,i){
-                if (individual) return {"No.":i+1,"Nama Siswa":x.nama,"Kelas":x.kelas,"Mata Pelajaran":x.mapel,"ID Soal":x.idSoal,"Pertanyaan":x.pertanyaan,"Tipe":x.tipe,"Jawaban Siswa":x.jawabanSiswa,"Status":x.status};
-                return {"No.":i+1,"Kelas":x.kelas,"Mata Pelajaran":x.mapel,"ID Soal":x.idSoal,"Pertanyaan":x.pertanyaan,"Tipe":x.tipe,"Jumlah Benar":x.benar,"Jumlah Parsial":x.parsial,"Jumlah Salah":x.salah,"Persen Benar":(x.persenBenar||0)+"%","Persen Parsial":(x.persenParsial||0)+"%","Persen Salah":(x.persenSalah||0)+"%","Persen Skor":(x.persenSkor||0)+"%"};
+                if (individual) return {"No.":i+1,"Jenis Asesmen":x.jenisAsesmen || document.getElementById("filter-analisis-jenis").value,"Nama Siswa":x.nama,"Kelas":x.kelas,"Mata Pelajaran":x.mapel,"ID Soal":x.idSoal,"Pertanyaan":x.pertanyaan,"Tipe":x.tipe,"Jawaban Siswa":x.jawabanSiswa,"Status":x.status};
+                return {"No.":i+1,"Jenis Asesmen":x.jenisAsesmen || document.getElementById("filter-analisis-jenis").value,"Kelas":x.kelas,"Mata Pelajaran":x.mapel,"ID Soal":x.idSoal,"Pertanyaan":x.pertanyaan,"Tipe":x.tipe,"Jumlah Benar":x.benar,"Jumlah Parsial":x.parsial,"Jumlah Salah":x.salah,"Persen Benar":(x.persenBenar||0)+"%","Persen Parsial":(x.persenParsial||0)+"%","Persen Salah":(x.persenSalah||0)+"%","Persen Skor":(x.persenSkor||0)+"%"};
             });
             const ws=XLSX.utils.json_to_sheet(rows); ws["!cols"]=[{wch:6},{wch:12},{wch:26},{wch:12},{wch:60},{wch:12},{wch:14},{wch:14},{wch:14},{wch:14}];
             const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Analisis Butir Soal");
             const safe=function(s){return String(s).replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"_");};
-            XLSX.writeFile(wb,"Analisis_Butir_Soal_"+safe(document.getElementById("filter-analisis-kelas").value)+"_"+safe(document.getElementById("filter-analisis-mapel").value)+"_"+safe(document.getElementById("filter-analisis-siswa").value)+".xlsx");
+            XLSX.writeFile(wb,"Analisis_Butir_Soal_"+safe(document.getElementById("filter-analisis-jenis").value)+"_"+safe(document.getElementById("filter-analisis-kelas").value)+"_"+safe(document.getElementById("filter-analisis-mapel").value)+"_"+safe(document.getElementById("filter-analisis-siswa").value)+".xlsx");
         }
 
         function downloadHasilUjianExcel() {
@@ -2954,6 +2974,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     "Kelas": item.kelas,
                     "Sesi": item.sesi,
                     "Mata Pelajaran": item.mapel,
+                    "Jenis Asesmen": item.jenisAsesmen,
                     "Benar": item.benar,
                     "Salah": item.salah,
                     "Skor Akhir": item.skor
@@ -2962,14 +2983,15 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             const worksheet = XLSX.utils.json_to_sheet(rows);
             worksheet["!cols"] = [
                 {wch:6},{wch:21},{wch:18},{wch:28},{wch:12},
-                {wch:12},{wch:28},{wch:10},{wch:10},{wch:12}
+                {wch:12},{wch:28},{wch:28},{wch:10},{wch:10},{wch:12}
             ];
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil Ujian");
             const kelas = document.getElementById("filter-hasil-kelas").value || "Semua-Kelas";
             const mapel = document.getElementById("filter-hasil-mapel").value || "Semua-Mapel";
+            const jenis = document.getElementById("filter-hasil-jenis").value || "Asesmen_Harian";
             const safe = function(s) { return String(s).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"); };
-            XLSX.writeFile(workbook, "Hasil_Ujian_" + safe(kelas) + "_" + safe(mapel) + ".xlsx");
+            XLSX.writeFile(workbook, "Hasil_Ujian_" + safe(jenis) + "_" + safe(kelas) + "_" + safe(mapel) + ".xlsx");
         }
 
         function loadStatusTesAdmin() {
