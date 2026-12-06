@@ -3552,7 +3552,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                             <td class="p-4"><span class="bg-slate-100 text-slate-600 border border-slate-200 px-2 py-1 rounded text-xs font-mono font-semibold">${s.tipe}</span></td>
                             <td class="p-4 text-slate-600 text-sm whitespace-pre-wrap">${cleanPertanyaan}</td>
                             <td class="p-4 text-center">
-                                <button onclick="konfirmasiHapusSoalAdmin(${s.row})" class="text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">Hapus</button>
+                                <button onclick="konfirmasiHapusSoalAdmin(${s.row}, '${s.jenisAsesmen}')" class="text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">Hapus</button>
                             </td>
                         </tr>
                     `;
@@ -3560,12 +3560,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter, currUser.nisn, currUser.sessionToken);
         }
 
-        function konfirmasiHapusSoalAdmin(row) {
-             showAlert('Konfirmasi', 'Hapus soal ini secara permanen dari Database?', true, `eksekusiHapusSoalAdmin(${row})`);
+        function konfirmasiHapusSoalAdmin(row, jenisAsesmen) {
+             showAlert('Konfirmasi', 'Hapus soal ini secara permanen dari bank ' + jenisAsesmen + '?', true, `eksekusiHapusSoalAdmin(${row}, '${jenisAsesmen}')`);
         }
-        function eksekusiHapusSoalAdmin(row) {
+        function eksekusiHapusSoalAdmin(row, jenisAsesmen) {
             showLoading("Menghapus soal...");
-            google.script.run.withSuccessHandler(function() { hideLoading(); loadRingkasanSoalAdmin(); }).hapusSoalGuru(row, currUser.nisn, currUser.role, currUser.sessionToken);
+            google.script.run.withSuccessHandler(function(res) { hideLoading(); if (res && res.status === false) showAlert('Gagal', res.pesan); else loadRingkasanSoalAdmin(); }).hapusSoalGuru(row, currUser.nisn, currUser.role, currUser.sessionToken, jenisAsesmen);
         }
 
         function loadKelengkapanAdmin() {
@@ -4156,8 +4156,8 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                             <td class="p-4"><span class="bg-slate-100 text-slate-600 border border-slate-200 px-2 py-1 rounded text-xs font-mono font-semibold">${s.tipe}</span></td>
                             <td class="p-4 text-slate-600 text-sm whitespace-pre-wrap">${cleanPertanyaan}</td>
                             <td class="p-4 text-center whitespace-nowrap">
-                                <button onclick="editSoal(${s.row})" class="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-xs font-bold transition mr-1">Edit</button>
-                                <button onclick="konfirmasiHapusSoal(${s.row})" class="text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">Hapus</button>
+                                <button onclick="editSoal(${s.row}, '${s.jenisAsesmen}')" class="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-xs font-bold transition mr-1">Edit</button>
+                                <button onclick="konfirmasiHapusSoal(${s.row}, '${s.jenisAsesmen}')" class="text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">Hapus</button>
                             </td>
                         </tr>
                     `;
@@ -4165,7 +4165,8 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter, currUser.nisn, currUser.sessionToken);
         }
 
-        function editSoal(row) {
+        function editSoal(row, jenisAsesmen) {
+            jenisAsesmen = jenisAsesmen || document.getElementById('filter-jenis-asesmen-ringkasan').value || 'Asesmen Harian';
             showLoading("Mengambil data soal...");
             google.script.run.withSuccessHandler(function(data) {
                 hideLoading();
@@ -4223,15 +4224,15 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 document.getElementById('btn-batal-edit').classList.remove('hidden');
                 
                 switchTabGuru('buat');
-            }).getDetailSoal(row, currUser.nisn, currUser.role, currUser.sessionToken);
+            }).getDetailSoal(row, currUser.nisn, currUser.role, currUser.sessionToken, jenisAsesmen);
         }
 
-        function konfirmasiHapusSoal(row) {
-            showAlert('Konfirmasi', 'Hapus soal ini secara permanen dari Database?', true, `eksekusiHapusSoal(${row})`);
+        function konfirmasiHapusSoal(row, jenisAsesmen) {
+            showAlert('Konfirmasi', 'Hapus soal ini secara permanen dari bank ' + jenisAsesmen + '?', true, `eksekusiHapusSoal(${row}, '${jenisAsesmen}')`);
         }
-        function eksekusiHapusSoal(row) {
+        function eksekusiHapusSoal(row, jenisAsesmen) {
             showLoading("Menghapus soal...");
-            google.script.run.withSuccessHandler(function() { hideLoading(); loadRingkasanSoal(); }).hapusSoalGuru(row, currUser.nisn, currUser.role, currUser.sessionToken);
+            google.script.run.withSuccessHandler(function(res) { hideLoading(); if (res && res.status === false) showAlert('Gagal', res.pesan); else loadRingkasanSoal(); }).hapusSoalGuru(row, currUser.nisn, currUser.role, currUser.sessionToken, jenisAsesmen);
         }
 
         function mulaiSiswa() {
