@@ -37,6 +37,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal Ujian CBT</title>
+    <!-- MathJax 3: dukungan Equation/LaTeX untuk rumus matematika -->
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['\\(', '\\)']],
+          displayMath: [['\\[', '\\]'], ['$$', '$$']],
+          processEscapes: true,
+          packages: {'[+]': ['ams']}
+        },
+        options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+        chtml: { scale: 1.05, matchFontHeight: false },
+        startup: { typeset: true }
+      };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -1154,6 +1169,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 }
 </style>
 
+    <style id="cbt-mathjax-support">
+      #view-siswa mjx-container { color: #172b4d !important; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+      #view-siswa mjx-container[display="true"] { margin: 0.9em 0 !important; }
+      #guru-preview-matematika-isi mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+      mjx-container { line-height: 1.45; }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen relative overflow-x-hidden flex items-center justify-center">
 
@@ -1439,7 +1460,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
                         <h3 class="font-bold text-slate-700">Pengaturan Waktu Ujian</h3>
                     </div>
-                    <div class="p-6 grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-4 items-end">
                         <div class="md:col-span-1">
                             <label class="block text-sm font-medium text-slate-700 mb-1">Hari/Tanggal</label>
                             <input type="text" id="input-admin-hari" placeholder="Contoh: Senin, 17 Agustus" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
@@ -1451,6 +1472,14 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         <div class="md:col-span-1">
                             <label class="block text-sm font-medium text-slate-700 mb-1">Pilih Kelas Aktif</label>
                             <select id="input-admin-kelas" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 bg-white font-medium text-blue-700"></select>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Asesmen Aktif</label>
+                            <select id="input-admin-jenis-asesmen" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 bg-white font-semibold text-indigo-700">
+                                <option>Asesmen Harian</option>
+                                <option>Asesmen Tengah Semester</option>
+                                <option>Asesmen Akhir Semester</option>
+                            </select>
                         </div>
                         <div class="md:col-span-1">
                             <label class="block text-sm font-medium text-slate-700 mb-1">Pilih Mapel Aktif</label>
@@ -1678,6 +1707,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row gap-4 items-end">
                     <div class="flex-1 w-full md:w-auto">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Bank / Jenis Asesmen</label>
+                        <select id="filter-jenis-asesmen-ringkasan-admin" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 bg-indigo-50 font-semibold">
+                            <option>Asesmen Harian</option><option>Asesmen Tengah Semester</option><option>Asesmen Akhir Semester</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 w-full md:w-auto">
                         <label class="block text-sm font-medium text-slate-700 mb-1">Filter Mapel</label>
                         <select id="filter-mapel-ringkasan-admin" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50">
                             <option value="Semua Mapel">Semua Mapel</option>
@@ -1852,7 +1887,15 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 </div>
 
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-slate-100 pb-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 border-b border-slate-100 pb-5">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Bank / Jenis Asesmen</label>
+                            <select id="guru-jenis-asesmen-import" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-800 font-semibold">
+                                <option>Asesmen Harian</option>
+                                <option>Asesmen Tengah Semester</option>
+                                <option>Asesmen Akhir Semester</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700 mb-1">Mata Pelajaran</label>
                             <select id="guru-mapel-import" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"></select>
@@ -1907,7 +1950,15 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <p class="text-slate-500 mt-1">Soal akan otomatis tersimpan ke Database sesuai kelas dan siap diujikan.</p>
                 </div>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Bank / Jenis Asesmen</label>
+                            <select id="guru-jenis-asesmen" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 text-indigo-800 font-semibold">
+                                <option>Asesmen Harian</option>
+                                <option>Asesmen Tengah Semester</option>
+                                <option>Asesmen Akhir Semester</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700 mb-1">Mata Pelajaran</label>
                             <select id="guru-mapel" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"></select>
@@ -1936,7 +1987,27 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Teks Pertanyaan</label>
-                        <textarea id="guru-pertanyaan" rows="4" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 whitespace-pre-wrap" placeholder="Tuliskan pertanyaan di sini..."></textarea>
+                        <textarea id="guru-pertanyaan" rows="4" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 whitespace-pre-wrap" placeholder="Tuliskan pertanyaan di sini...\nContoh rumus: \\(x^2 + y^2 = r^2\\)"></textarea>
+                        <div class="mt-2 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-sm text-slate-700">
+                            <div class="font-bold text-indigo-800 mb-2">Equation / LaTeX — Sisipkan Rumus</div>
+                            <div class="flex flex-wrap gap-2 mb-3">
+                                <button type="button" onclick="sisipkanTemplateMatematika('\\frac{a}{b}')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Pecahan</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('\\sqrt{x}')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Akar</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('x^{2}')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Pangkat</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('x_{1}')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Indeks</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('\\sum_{i=1}^{n} x_i')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Sigma</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('\\int_{a}^{b} f(x)\\,dx')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Integral</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Matriks</button>
+                                <button type="button" onclick="sisipkanTemplateMatematika('\\begin{cases} x+y=5 \\\\ x-y=1 \\end{cases}')" class="px-3 py-1.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100">Sistem Persamaan</button>
+                            </div>
+                            <div class="font-semibold text-indigo-800 mb-1">Penulisan manual</div>
+                            <p>Rumus diapit dengan <code>\\( ... \\)</code> untuk rumus di dalam kalimat, atau <code>\\[ ... \\]</code> untuk rumus di baris tersendiri. Contoh: <code>\\(\\frac{a}{b}\\)</code>, <code>\\(\\sqrt{x^2+1}\\)</code>, <code>\\(x_1^2\\)</code>.</p>
+                            <p class="mt-1 text-xs text-slate-500">Gunakan sintaks LaTeX. Rumus akan tersimpan bersama teks soal dan dirender otomatis pada layar peserta.</p>
+                            <div id="guru-preview-matematika" class="hidden mt-3 border-t border-indigo-200 pt-3">
+                                <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Pratinjau rumus</div>
+                                <div id="guru-preview-matematika-isi" class="text-base text-slate-800 whitespace-pre-wrap"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="form-opsi-pg" class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2002,6 +2073,10 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <p class="text-slate-500 mt-1">Daftar soal yang telah Anda buat dan tersimpan di database.</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row gap-4 items-end">
+                    <div class="flex-1 w-full md:w-auto">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Bank / Jenis Asesmen</label>
+                        <select id="filter-jenis-asesmen-ringkasan" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-indigo-50 font-semibold"></select>
+                    </div>
                     <div class="flex-1 w-full md:w-auto">
                         <label class="block text-sm font-medium text-slate-700 mb-1">Filter Mapel</label>
                         <select id="filter-mapel-ringkasan" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50">
@@ -2329,7 +2404,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         function simpanStateLokal() {
             if(!currUser.nisn) return;
             const state = { jawabanSiswa: jawabanSiswa, raguRagu: raguRagu, waktuSisa: waktuSisa, indexSoal: indexSaatIni };
-            localStorage.setItem('cbt_state_' + currUser.nisn, JSON.stringify(state));
+            localStorage.setItem('cbt_state_' + currUser.nisn + '_' + encodeURIComponent(currUser.jenisAsesmen || 'Asesmen Harian'), JSON.stringify(state));
 
             if (isUjianAktif && typeof google !== 'undefined') {
                 const sekarang = Date.now();
@@ -2347,6 +2422,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         kelas: currUser.kelas,
                         sesi: currUser.sesi,
                         mapel: document.getElementById('info-mapel-siswa').textContent.replace(/^Mapel:\s*/, ''),
+                        jenisAsesmen: currUser.jenisAsesmen || 'Asesmen Harian',
                         indexSoal: indexSaatIni,
                         waktuSisa: waktuSisa,
                         jawaban: jawabanSiswa,
@@ -3079,6 +3155,8 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     hideLoading();
                     document.getElementById('input-admin-hari').value = data.hari;
                     document.getElementById('input-admin-durasi').value = data.durasi;
+                    const jenisAktifEl = document.getElementById('input-admin-jenis-asesmen');
+                    if (jenisAktifEl) jenisAktifEl.value = data.jenisAsesmenAktif || 'Asesmen Harian';
                     
                     const selAdminSesi = document.getElementById('input-admin-sesi');
                     selAdminSesi.innerHTML = '';
@@ -3127,6 +3205,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 sesi: document.getElementById('input-admin-sesi').value,
                 kelasAktif: document.getElementById('input-admin-kelas').value,
                 mapelAktif: document.getElementById('input-admin-mapel').value,
+                jenisAsesmenAktif: document.getElementById('input-admin-jenis-asesmen').value,
                 durasi: document.getElementById('input-admin-durasi').value
             };
             showLoading("Menyimpan...");
@@ -3427,6 +3506,14 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             google.script.run.withSuccessHandler(function(data) {
                 const filterMapel = document.getElementById('filter-mapel-ringkasan-admin');
                 const filterKelas = document.getElementById('filter-kelas-ringkasan-admin');
+                const filterJenis = document.getElementById('filter-jenis-asesmen-ringkasan-admin');
+                if (filterJenis && data.jenisAsesmen) {
+                    const selectedJenis = filterJenis.value || 'Asesmen Harian';
+                    filterJenis.innerHTML = '';
+                    data.jenisAsesmen.forEach(j => filterJenis.innerHTML += `<option value="${j}">${j}</option>`);
+                    filterJenis.value = data.jenisAsesmen.indexOf(selectedJenis) >= 0 ? selectedJenis : 'Asesmen Harian';
+                }
+
                 
                 filterMapel.innerHTML = '<option value="Semua Mapel">Semua Mapel</option>';
                 filterKelas.innerHTML = '<option value="Semua Kelas">Semua Kelas</option>';
@@ -3445,6 +3532,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         function loadRingkasanSoalAdmin() {
             const mapelFilter = document.getElementById('filter-mapel-ringkasan-admin').value;
             const kelasFilter = document.getElementById('filter-kelas-ringkasan-admin').value;
+            const jenisFilter = document.getElementById('filter-jenis-asesmen-ringkasan-admin').value;
             const tbody = document.getElementById('tabel-ringkasan-soal-admin');
             tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-500">Sedang memuat data dari database...</td></tr>';
 
@@ -3469,7 +3557,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         </tr>
                     `;
                 });
-            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu);
+            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter);
         }
 
         function konfirmasiHapusSoalAdmin(row) {
@@ -3777,9 +3865,10 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             const mapel = document.getElementById('guru-mapel-import').value;
             const kelas = document.getElementById('guru-kelas-import').value;
             const tipe = document.getElementById('guru-tipe-import').value;
+            const jenisAsesmen = document.getElementById('guru-jenis-asesmen-import').value;
             
             let finalData = dataUploadBulk.map(s => ({
-                ...s, mapel: mapel, kelas: kelas, tipe: tipe, pembuat: currUser.nama
+                ...s, jenisAsesmen: jenisAsesmen, mapel: mapel, kelas: kelas, tipe: tipe, pembuat: currUser.nama
             }));
 
             showLoading('Mengupload ' + finalData.length + ' Soal ke Database...');
@@ -3803,6 +3892,18 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 const selKelasImport = document.getElementById('guru-kelas-import');
                 const filterMapelRingkasan = document.getElementById('filter-mapel-ringkasan');
                 const filterKelasRingkasan = document.getElementById('filter-kelas-ringkasan');
+                const jenisBank = data.jenisAsesmen || ['Asesmen Harian','Asesmen Tengah Semester','Asesmen Akhir Semester'];
+                const selJenisSoal = document.getElementById('guru-jenis-asesmen');
+                const selJenisImport = document.getElementById('guru-jenis-asesmen-import');
+                const selJenisFilter = document.getElementById('filter-jenis-asesmen-ringkasan');
+                [selJenisSoal, selJenisImport, selJenisFilter].forEach(function(sel) {
+                    if (!sel) return;
+                    const oldValue = sel.value;
+                    sel.innerHTML = '';
+                    jenisBank.forEach(function(j) { sel.innerHTML += `<option value="${j}">${j}</option>`; });
+                    if (jenisBank.indexOf(oldValue) >= 0) sel.value = oldValue;
+                });
+
 
                 selMapel.innerHTML = ''; selKelas.innerHTML = '';
                 selMapelImport.innerHTML = ''; selKelasImport.innerHTML = '';
@@ -3844,6 +3945,58 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             }
         }
 
+        // Memproses rumus LaTeX pada elemen yang baru dirender tanpa mengubah data soal.
+        function renderMatematika(elemen) {
+            if (!elemen || !window.MathJax || !MathJax.typesetPromise) return;
+            try {
+                if (MathJax.typesetClear) MathJax.typesetClear([elemen]);
+                MathJax.typesetPromise([elemen]).catch(function(err) {
+                    console.warn('Render matematika tidak berhasil:', err);
+                });
+            } catch (err) { console.warn('MathJax belum siap:', err); }
+        }
+
+        function sisipkanTemplateMatematika(template) {
+            const input = document.getElementById('guru-pertanyaan');
+            if (!input) return;
+            const awal = (typeof input.selectionStart === 'number') ? input.selectionStart : input.value.length;
+            const akhir = (typeof input.selectionEnd === 'number') ? input.selectionEnd : awal;
+            const sebelum = input.value.slice(0, awal);
+            const sesudah = input.value.slice(akhir);
+            const rumus = '\\(' + template + '\\)';
+            input.value = sebelum + rumus + sesudah;
+            const posisi = sebelum.length + rumus.length;
+            input.focus();
+            input.setSelectionRange(posisi, posisi);
+            updatePreviewMatematika();
+        }
+
+        function updatePreviewMatematika() {
+            const input = document.getElementById('guru-pertanyaan');
+            const panel = document.getElementById('guru-preview-matematika');
+            const isi = document.getElementById('guru-preview-matematika-isi');
+            if (!input || !panel || !isi) return;
+            const teks = input.value || '';
+            panel.classList.toggle('hidden', !teks.trim());
+            // Pratinjau menampilkan teks yang diketik; newline tetap dipertahankan.
+            isi.textContent = teks;
+            renderMatematika(isi);
+        }
+
+        function pasangDukunganMatematika() {
+            const pertanyaan = document.getElementById('guru-pertanyaan');
+            if (pertanyaan && !pertanyaan.dataset.mathPreviewReady) {
+                pertanyaan.dataset.mathPreviewReady = '1';
+                pertanyaan.addEventListener('input', updatePreviewMatematika);
+            }
+            ['guru-opsi-a','guru-opsi-b','guru-opsi-c','guru-opsi-d',
+             'mjd-p-a','mjd-p-b','mjd-p-c','mjd-p-d','mjd-j-a','mjd-j-b','mjd-j-c','mjd-j-d']
+              .forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.placeholder = (el.placeholder || '') + ' (LaTeX: \\( ... \\))';
+              });
+        }
+
         function ubahFormSoal() {
             const tipe = document.getElementById('guru-tipe-soal').value;
             document.getElementById('form-opsi-pg').classList.toggle('hidden', (tipe === 'BS' || tipe === 'IS' || tipe === 'MJD'));
@@ -3878,6 +4031,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         function simpanSoal() {
             const tipe = document.getElementById('guru-tipe-soal').value;
             let soalData = {
+                jenisAsesmen: document.getElementById('guru-jenis-asesmen').value,
                 mapel: document.getElementById('guru-mapel').value,
                 kelas: document.getElementById('guru-kelas').value,
                 tipe: tipe,
@@ -3958,6 +4112,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         function loadRingkasanSoal() {
             const mapelFilter = document.getElementById('filter-mapel-ringkasan').value;
             const kelasFilter = document.getElementById('filter-kelas-ringkasan').value;
+            const jenisFilter = document.getElementById('filter-jenis-asesmen-ringkasan').value;
             const tbody = document.getElementById('tabel-ringkasan-soal');
             tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-500">Sedang memuat data dari database...</td></tr>';
 
@@ -3983,7 +4138,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         </tr>
                     `;
                 });
-            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu);
+            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter);
         }
 
         function editSoal(row) {
@@ -3992,12 +4147,14 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 hideLoading();
                 editSoalRow = row;
                 
+                document.getElementById('guru-jenis-asesmen').value = data.jenisAsesmen || 'Asesmen Harian';
                 document.getElementById('guru-mapel').value = data.mapel;
                 document.getElementById('guru-kelas').value = data.kelas;
                 document.getElementById('guru-tipe-soal').value = data.tipe;
                 ubahFormSoal();
                 
                 document.getElementById('guru-pertanyaan').value = data.pertanyaan;
+                updatePreviewMatematika();
                 document.getElementById('guru-gambar-soal').value = data.gambarUrl;
                 previewGambarUrl(data.gambarUrl);
                 
@@ -4063,10 +4220,14 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 .withSuccessHandler(function(result) {
                     hideLoading();
                     if(result.mapelInfo && result.mapelInfo !== "-") document.getElementById('info-mapel-siswa').textContent = "Mapel: " + result.mapelInfo;
+                    currUser.jenisAsesmen = result.jenisAsesmen || currUser.jenisAsesmen || 'Asesmen Harian';
+                    document.getElementById('info-sesi-siswa').textContent = "Sesi Aktif: " + (currUser.sesi || '-') + " | " + currUser.jenisAsesmen;
                     
                     if(result.listSoal && result.listSoal.length > 0) {
                         dataSoal = result.listSoal;
-                        const savedState = localStorage.getItem('cbt_state_' + currUser.nisn);
+                        currUser.jenisAsesmen = result.jenisAsesmen || currUser.jenisAsesmen || 'Asesmen Harian';
+                        const savedState = localStorage.getItem('cbt_state_' + currUser.nisn + '_' + encodeURIComponent(currUser.jenisAsesmen)) ||
+                            (currUser.jenisAsesmen === 'Asesmen Harian' ? localStorage.getItem('cbt_state_' + currUser.nisn) : null);
                         let stateDipulihkan = false;
                         if (savedState) {
                             try {
@@ -4208,6 +4369,8 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 elOpsi.innerHTML = html;
             }
             
+            renderMatematika(elTeks);
+            renderMatematika(elOpsi);
             document.getElementById('ragu-checkbox').checked = !!raguRagu[soal.id];
             document.querySelectorAll('#grid-soal button').forEach((btn, i) => {
                 btn.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-400');
@@ -4303,7 +4466,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         }
 
         function tampilkanHasilUjianCBT_(response) {
-            localStorage.removeItem('cbt_state_' + currUser.nisn);
+            localStorage.removeItem('cbt_state_' + currUser.nisn + '_' + encodeURIComponent(currUser.jenisAsesmen || 'Asesmen Harian'));
             localStorage.removeItem('cbt_submission_pending_' + currUser.nisn);
             hapusSessionLokal(currUser.nisn);
             hapusUserSessionTerakhir();
@@ -4483,6 +4646,10 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             }
             kirimPayloadAntreanCBT_(pending);
         }
+
+        // Aktifkan pratinjau LaTeX pada form pembuatan soal.
+        document.addEventListener('DOMContentLoaded', pasangDukunganMatematika);
+        if (document.readyState !== 'loading') pasangDukunganMatematika();
 
         // Pulihkan sesi otomatis setelah refresh/reload. Password tidak disimpan.
         window.addEventListener('load', function() {
