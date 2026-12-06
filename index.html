@@ -80,19 +80,110 @@
             to { transform: translate(20px, -20px) scale(1.1); }
         }
 
+        /* Pengaturan cetak administrasi: terisolasi dari tema/warna aplikasi. */
         @page { size: A4 portrait; margin: 8mm; }
-        
+
         @media print {
-            html, body { width: 210mm; min-height: 297mm; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+            html, body {
+                width: auto !important;
+                min-width: 0 !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                display: block !important;
+                background: #fff !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: economy !important;
+                print-color-adjust: economy !important;
+            }
+
             body * { visibility: hidden !important; }
-            #print-area { visibility: visible !important; position: absolute; left: 8mm !important; top: 0; width: 194mm; max-width: 194mm !important; display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
-            #print-area * { visibility: visible !important; }
-            .cetak-page-break { page-break-after: always; break-after: page; height: 0 !important; margin: 0 !important; padding: 0 !important; }
-            .cetak-kartu-page, .cetak-daftar-hadir, .cetak-berita-acara { width: 194mm !important; box-sizing: border-box !important; }
-            .cetak-kartu { break-inside: avoid; page-break-inside: avoid; }
-            table { page-break-inside: auto; }
-            thead { display: table-header-group; }
-            tr { page-break-inside: avoid; break-inside: avoid; }
+
+            #print-area,
+            #print-area * {
+                visibility: visible !important;
+            }
+
+            /* @page sudah menyediakan margin 8 mm; jangan tambahkan offset 8 mm lagi. */
+            #print-area {
+                display: block !important;
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: auto !important;
+                bottom: auto !important;
+                width: 194mm !important;
+                max-width: 194mm !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #fff !important;
+                color: #000 !important;
+                box-shadow: none !important;
+                border: 0 !important;
+            }
+
+            #print-area *,
+            #print-area *::before,
+            #print-area *::after {
+                color: #000 !important;
+                background-color: transparent !important;
+                background-image: none !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+                filter: none !important;
+                -webkit-print-color-adjust: economy !important;
+                print-color-adjust: economy !important;
+            }
+
+            #print-area .cetak-daftar-hadir,
+            #print-area .cetak-berita-acara,
+            #print-area .cetak-kartu-page {
+                width: 194mm !important;
+                max-width: 194mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-sizing: border-box !important;
+                background: #fff !important;
+                color: #000 !important;
+                overflow: visible !important;
+            }
+
+            #print-area table {
+                width: 100% !important;
+                max-width: 100% !important;
+                border-collapse: collapse !important;
+                table-layout: fixed;
+                page-break-inside: auto;
+                break-inside: auto;
+            }
+
+            #print-area thead { display: table-header-group !important; }
+            #print-area tfoot { display: table-footer-group !important; }
+            #print-area tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            #print-area th,
+            #print-area td {
+                border-color: #000 !important;
+                overflow-wrap: break-word;
+                word-wrap: break-word;
+            }
+
+            .cetak-page-break {
+                display: block !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            .cetak-kartu { break-inside: avoid !important; page-break-inside: avoid !important; }
+            .no-print { display: none !important; }
         }
 
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
@@ -3685,116 +3776,197 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             }, 500);
         }
 
+        function teksCetakAman(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function kopAdministrasiUjian(judul, info) {
+            const namaSekolah = 'SMPN 3 BUKIT RAYA';
+            const mapel = teksCetakAman(info && info.mapel ? info.mapel : '-');
+            const hari = teksCetakAman(info && info.hari ? info.hari : '-');
+            const kelasEl = document.getElementById('filter-kelas-kelengkapan');
+            const kelas = teksCetakAman(kelasEl ? kelasEl.value : '-');
+            const sesi = teksCetakAman(info && info.sesi ? info.sesi : '-');
+
+            return `
+                <div class="kop-administrasi" style="font-family:'Times New Roman',Times,serif;color:#000;background:#fff;text-align:center;border-bottom:3px double #000;padding:0 0 3mm;margin:0 0 5mm;">
+                    <div style="font-size:11px;font-weight:bold;letter-spacing:.5px;">PEMERINTAH KABUPATEN KATINGAN</div>
+                    <div style="font-size:11px;font-weight:bold;">DINAS PENDIDIKAN</div>
+                    <div style="font-size:17px;font-weight:bold;line-height:1.2;margin-top:1mm;">${namaSekolah}</div>
+                    <div style="font-size:9px;margin-top:1mm;">KECAMATAN BUKIT RAYA</div>
+                </div>
+                <div style="font-family:'Times New Roman',Times,serif;text-align:center;color:#000;margin:0 0 5mm;">
+                    <div style="font-size:15px;font-weight:bold;text-decoration:underline;letter-spacing:.2px;">${judul}</div>
+                    <div style="font-size:11px;margin-top:1mm;">UJIAN BERBASIS KOMPUTER (CBT)</div>
+                </div>
+                <table style="font-family:'Times New Roman',Times,serif;width:100%;font-size:11px;line-height:1.25;border-collapse:collapse;margin:0 0 4mm;color:#000;">
+                    <tr>
+                        <td style="width:31mm;padding:1mm 0;">Mata Pelajaran</td><td style="width:4mm;padding:1mm 0;">:</td><td style="padding:1mm 0;font-weight:bold;">${mapel}</td>
+                        <td style="width:25mm;padding:1mm 0;">Kelas</td><td style="width:4mm;padding:1mm 0;">:</td><td style="padding:1mm 0;font-weight:bold;">${kelas}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:1mm 0;">Hari / Tanggal</td><td style="padding:1mm 0;">:</td><td style="padding:1mm 0;">${hari}</td>
+                        <td style="padding:1mm 0;">Sesi</td><td style="padding:1mm 0;">:</td><td style="padding:1mm 0;">${sesi}</td>
+                    </tr>
+                </table>`;
+        }
+
         function cetakDaftarHadir() {
-            if(!dataKelengkapanCache || dataKelengkapanCache.peserta.length === 0) return showAlert('Peringatan', 'Tidak ada data peserta untuk kelas ini.');
-            const info = dataKelengkapanCache.info;
+            if (!dataKelengkapanCache || !Array.isArray(dataKelengkapanCache.peserta) || dataKelengkapanCache.peserta.length === 0) {
+                return showAlert('Peringatan', 'Tidak ada data peserta untuk kelas ini.');
+            }
+
+            const info = dataKelengkapanCache.info || {};
             const peserta = dataKelengkapanCache.peserta;
-            const kelas = document.getElementById('filter-kelas-kelengkapan').value;
-            
             let html = `
-            <div class="cetak-daftar-hadir" style="font-family: 'Times New Roman', Times, serif; color: black; background: white; width: 194mm; margin: 0 auto; padding: 0; box-sizing: border-box;">
-                <div style="text-align: center; border-bottom: 2px solid black; padding-bottom: 3mm; margin-bottom: 5mm;">
-                    <h2 style="margin: 0; font-size: 17px; text-transform: uppercase; font-weight: bold; line-height: 1.2;">DAFTAR HADIR PESERTA UJIAN</h2>
-                    <h3 style="margin: 1.5mm 0 0 0; font-size: 14px; font-weight: normal; line-height: 1.2;">SMPN 3 BUKIT RAYA</h3>
-                </div>
-                <table style="width: 100%; margin-bottom: 4mm; font-size: 11.5px; border-collapse: collapse; line-height: 1.25;">
-                    <tr><td style="width: 34mm; padding: 1.2mm 0;">Mata Pelajaran</td><td style="width: 4mm; padding: 1.2mm 0;">:</td><td style="padding: 1.2mm 0;"><b>${info.mapel}</b></td></tr>
-                    <tr><td style="padding: 1.2mm 0;">Hari / Tanggal</td><td style="padding: 1.2mm 0;">:</td><td style="padding: 1.2mm 0;">${info.hari}</td></tr>
-                    <tr><td style="padding: 1.2mm 0;">Kelas / Sesi</td><td style="padding: 1.2mm 0;">:</td><td style="padding: 1.2mm 0;">${kelas} / ${info.sesi}</td></tr>
-                </table>
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 7mm; font-size: 10.5px; line-height: 1.2;" border="1">
-                    <thead>
-                        <tr>
-                            <th style="padding: 2mm 1.5mm; width: 10mm; text-align: center; font-weight: bold; border: 1px solid black;">No.</th>
-                            <th style="padding: 2mm 1.5mm; width: 30mm; text-align: center; font-weight: bold; border: 1px solid black;">NISN</th>
-                            <th style="padding: 2mm 1.5mm; text-align: left; font-weight: bold; border: 1px solid black;">Nama Peserta</th>
-                            <th style="padding: 2mm 1.5mm; width: 25mm; text-align: center; font-weight: bold; border: 1px solid black;" colspan="2">Tanda Tangan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-            
-            peserta.forEach((p, i) => {
-                let ttd = (i % 2 === 0) ? `<span style="font-size: 9px; color: #555;">${i+1}. </span>` : ``;
-                let ttd2 = (i % 2 !== 0) ? `<span style="font-size: 9px; color: #555;">${i+1}. </span>` : ``;
-                html += `
-                    <tr>
-                        <td style="padding: 1.8mm 1.5mm; text-align: center; border: 1px solid black;">${i+1}</td>
-                        <td style="padding: 1.8mm 1.5mm; text-align: center; border: 1px solid black;">${p.nisn}</td>
-                        <td style="padding: 1.8mm 1.5mm; text-transform: uppercase; border: 1px solid black;">${p.nama}</td>
-                        <td style="padding: 1.8mm 1.5mm; width: 12.5mm; height: 9mm; vertical-align: top; border: 1px solid black;">${ttd}</td>
-                        <td style="padding: 1.8mm 1.5mm; width: 12.5mm; height: 9mm; vertical-align: top; border: 1px solid black;">${ttd2}</td>
-                    </tr>
-                `;
-            });
-            
-            html += `
-                    </tbody>
-                </table>
-                <div style="float: right; width: 55mm; text-align: center; font-size: 11.5px; line-height: 1.2;">
-                    <p style="margin: 0;">Pengawas Ruangan</p>
-                    <div style="height: 18mm;"></div>
-                    <p style="margin: 0;">( ........................................ )</p>
-                </div>
-                <div style="clear: both;"></div>
-            </div>`;
-            
-            eksekusiCetakDokumen(html);
-        }
-        
-        function cetakBeritaAcara() {
-            if(!dataKelengkapanCache) return showAlert('Peringatan', 'Data belum termuat sempurna.');
-            const info = dataKelengkapanCache.info;
-            const kelas = document.getElementById('filter-kelas-kelengkapan').value;
-            const jml = dataKelengkapanCache.peserta.length;
-            
-            let html = `
-            <div class="cetak-berita-acara" style="font-family: 'Times New Roman', Times, serif; color: black; background: white; width: 194mm; margin: 0 auto; padding: 0; line-height: 1.4; box-sizing: border-box;">
-                <div style="text-align: center; border-bottom: 2px solid black; padding-bottom: 3mm; margin-bottom: 6mm;">
-                    <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; font-weight: bold; line-height: 1.2;">BERITA ACARA PELAKSANAAN UJIAN</h2>
-                    <h3 style="margin: 1.5mm 0 0 0; font-size: 15px; font-weight: normal; line-height: 1.2;">SMPN 3 BUKIT RAYA</h3>
-                </div>
-                <div style="font-size: 12.5px; text-align: justify;">
-                    <p style="margin: 0 0 5mm 0;">Pada hari ini <b>${info.hari}</b>, telah diselenggarakan Ujian Berbasis Komputer (CBT) untuk mata pelajaran <b>${info.mapel}</b>.</p>
-                    <table style="width: 100%; margin: 0 0 5mm 0; border-collapse: collapse; font-size: 12.5px; line-height: 1.25;">
-                        <tr><td style="width: 58mm; padding: 1.5mm 0;">Kelas / Ruang</td><td style="width: 5mm; padding: 1.5mm 0;">:</td><td style="padding: 1.5mm 0;"><b>${kelas}</b></td></tr>
-                        <tr><td style="padding: 1.5mm 0;">Sesi Ujian</td><td style="padding: 1.5mm 0;">:</td><td style="padding: 1.5mm 0;">${info.sesi}</td></tr>
-                        <tr><td style="padding: 1.5mm 0;">Jumlah Peserta Seharusnya</td><td style="padding: 1.5mm 0;">:</td><td style="padding: 1.5mm 0;">${jml} Orang</td></tr>
-                        <tr><td style="padding: 1.5mm 0;">Jumlah Peserta Hadir</td><td style="padding: 1.5mm 0;">:</td><td style="padding: 1.5mm 0;">...... Orang</td></tr>
-                        <tr><td style="padding: 1.5mm 0;">Jumlah Peserta Tidak Hadir</td><td style="padding: 1.5mm 0;">:</td><td style="padding: 1.5mm 0;">...... Orang</td></tr>
-                        <tr><td style="padding: 1.5mm 0; vertical-align: top;">Catatan Selama Ujian</td><td style="padding: 1.5mm 0; vertical-align: top;">:</td><td style="padding: 1.5mm 0;">....................................................................................................</td></tr>
-                        <tr><td></td><td></td><td style="padding-top: 2mm;">....................................................................................................</td></tr>
+                <div class="cetak-daftar-hadir" style="font-family:'Times New Roman',Times,serif;width:194mm;margin:0;padding:0;color:#000;background:#fff;box-sizing:border-box;">
+                    ${kopAdministrasiUjian('DAFTAR HADIR PESERTA UJIAN', info)}
+                    <div style="font-family:'Times New Roman',Times,serif;font-size:11px;margin:0 0 3mm;">
+                        Dengan ini dinyatakan daftar hadir peserta pada pelaksanaan ujian sebagaimana identitas di atas:
+                    </div>
+                    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;line-height:1.2;color:#000;">
+                        <thead>
+                            <tr>
+                                <th style="width:9mm;border:1px solid #000;padding:2mm 1mm;text-align:center;">NO.</th>
+                                <th style="width:29mm;border:1px solid #000;padding:2mm 1mm;text-align:center;">NISN</th>
+                                <th style="border:1px solid #000;padding:2mm 1.5mm;text-align:center;">NAMA PESERTA</th>
+                                <th style="width:38mm;border:1px solid #000;padding:2mm 1mm;text-align:center;">TANDA TANGAN</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${peserta.map((p, i) => `
+                                <tr>
+                                    <td style="border:1px solid #000;padding:2mm 1mm;text-align:center;">${i + 1}</td>
+                                    <td style="border:1px solid #000;padding:2mm 1mm;text-align:center;font-family:monospace;">${teksCetakAman(p.nisn)}</td>
+                                    <td style="border:1px solid #000;padding:2mm 1.5mm;text-transform:uppercase;">${teksCetakAman(p.nama)}</td>
+                                    <td style="border:1px solid #000;padding:1mm 2mm;height:9mm;vertical-align:top;">
+                                        <span style="display:inline-block;width:8mm;">${i + 1}.</span>
+                                        <span style="display:inline-block;width:24mm;border-bottom:1px dotted #000;height:5mm;"></span>
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
                     </table>
-                    <p style="margin: 0;">Demikian berita acara ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.</p>
-                </div>
-                <table style="width: 100%; margin-top: 16mm; font-size: 12px; text-align: center; border-collapse: collapse; line-height: 1.2;">
-                    <tr>
-                        <td style="width: 50%;">
-                            <p style="margin: 0;">Pengawas 1,</p>
-                            <div style="height: 22mm;"></div>
-                            <p style="margin: 0;">( ........................................ )</p>
-                        </td>
-                        <td style="width: 50%;">
-                            <p style="margin: 0;">Pengawas 2,</p>
-                            <div style="height: 22mm;"></div>
-                            <p style="margin: 0;">( ........................................ )</p>
-                        </td>
-                    </tr>
-                </table>
-            </div>`;
-            
+                    <table style="width:100%;border-collapse:collapse;margin-top:9mm;font-size:11px;line-height:1.25;color:#000;">
+                        <tr>
+                            <td style="width:50%;text-align:center;vertical-align:top;padding:0 5mm;">
+                                Mengetahui,<br>Penanggung Jawab Ujian
+                                <div style="height:22mm;"></div>
+                                <div style="font-weight:bold;">( ........................................ )</div>
+                                <div>NIP. ....................................</div>
+                            </td>
+                            <td style="width:50%;text-align:center;vertical-align:top;padding:0 5mm;">
+                                Pengawas Ruang
+                                <div style="height:22mm;"></div>
+                                <div style="font-weight:bold;">( ........................................ )</div>
+                                <div>NIP. ....................................</div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>`;
+
             eksekusiCetakDokumen(html);
         }
-        
+
+        function cetakBeritaAcara() {
+            if (!dataKelengkapanCache || !Array.isArray(dataKelengkapanCache.peserta)) {
+                return showAlert('Peringatan', 'Data belum termuat sempurna. Muat ulang Kelengkapan Administrasi Ujian.');
+            }
+
+            const info = dataKelengkapanCache.info || {};
+            const jumlahPeserta = dataKelengkapanCache.peserta.length;
+            let html = `
+                <div class="cetak-berita-acara" style="font-family:'Times New Roman',Times,serif;width:194mm;margin:0;padding:0;color:#000;background:#fff;box-sizing:border-box;">
+                    ${kopAdministrasiUjian('BERITA ACARA PELAKSANAAN UJIAN', info)}
+                    <div style="font-size:11.5px;line-height:1.65;text-align:justify;color:#000;">
+                        <p style="margin:0 0 4mm;text-indent:10mm;">
+                            Pada hari ini <b>${teksCetakAman(info.hari || '........................')}</b>, telah dilaksanakan Ujian Berbasis Komputer (CBT) di
+                            <b>SMPN 3 BUKIT RAYA</b>, untuk mata pelajaran <b>${teksCetakAman(info.mapel || '........................')}</b>,
+                            kelas <b>${teksCetakAman(document.getElementById('filter-kelas-kelengkapan')?.value || '-')}</b>,
+                            sesi <b>${teksCetakAman(info.sesi || '-')}</b>.
+                        </p>
+                        <p style="margin:0 0 2mm;">Pelaksanaan ujian tersebut dicatat dengan rincian sebagai berikut:</p>
+                    </div>
+                    <table style="width:100%;border-collapse:collapse;font-size:11px;line-height:1.35;margin:0 0 4mm;color:#000;">
+                        <tr><td style="width:65mm;padding:1.5mm 1mm;">Jumlah peserta terdaftar</td><td style="width:5mm;padding:1.5mm 1mm;">:</td><td style="padding:1.5mm 1mm;">${jumlahPeserta} orang</td></tr>
+                        <tr><td style="padding:1.5mm 1mm;">Jumlah peserta hadir</td><td style="padding:1.5mm 1mm;">:</td><td style="padding:1.5mm 1mm;">................ orang</td></tr>
+                        <tr><td style="padding:1.5mm 1mm;">Jumlah peserta tidak hadir</td><td style="padding:1.5mm 1mm;">:</td><td style="padding:1.5mm 1mm;">................ orang</td></tr>
+                        <tr><td style="padding:1.5mm 1mm;">Waktu mulai ujian</td><td style="padding:1.5mm 1mm;">:</td><td style="padding:1.5mm 1mm;">................ WIB</td></tr>
+                        <tr><td style="padding:1.5mm 1mm;">Waktu selesai ujian</td><td style="padding:1.5mm 1mm;">:</td><td style="padding:1.5mm 1mm;">................ WIB</td></tr>
+                    </table>
+                    <div style="font-size:11px;font-weight:bold;margin:3mm 0 1.5mm;">Daftar peserta yang tidak hadir (jika ada):</div>
+                    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;color:#000;margin-bottom:4mm;">
+                        <thead>
+                            <tr>
+                                <th style="width:10mm;border:1px solid #000;padding:2mm 1mm;text-align:center;">No.</th>
+                                <th style="width:35mm;border:1px solid #000;padding:2mm 1mm;text-align:center;">NISN</th>
+                                <th style="border:1px solid #000;padding:2mm 1mm;text-align:center;">Nama Peserta</th>
+                                <th style="width:43mm;border:1px solid #000;padding:2mm 1mm;text-align:center;">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${[1,2,3].map(i => `<tr><td style="border:1px solid #000;padding:3mm 1mm;text-align:center;">${i}</td><td style="border:1px solid #000;padding:3mm 1mm;"></td><td style="border:1px solid #000;padding:3mm 1mm;"></td><td style="border:1px solid #000;padding:3mm 1mm;"></td></tr>`).join('')}
+                        </tbody>
+                    </table>
+                    <div style="font-size:11px;line-height:1.5;color:#000;">
+                        <div style="font-weight:bold;margin-bottom:1mm;">Catatan kejadian selama pelaksanaan ujian:</div>
+                        <div style="height:8mm;border-bottom:1px dotted #000;"></div>
+                        <div style="height:8mm;border-bottom:1px dotted #000;"></div>
+                        <div style="height:8mm;border-bottom:1px dotted #000;"></div>
+                        <p style="margin:4mm 0 0;text-align:justify;text-indent:10mm;">
+                            Demikian berita acara ini dibuat dengan sebenar-benarnya untuk digunakan sebagaimana mestinya.
+                        </p>
+                    </div>
+                    <table style="width:100%;border-collapse:collapse;margin-top:8mm;font-size:10.5px;line-height:1.25;text-align:center;color:#000;">
+                        <tr>
+                            <td style="width:33.33%;vertical-align:top;padding:0 2mm;">
+                                Mengetahui,<br>Penanggung Jawab Ujian
+                                <div style="height:19mm;"></div>
+                                <b>( ................................ )</b><br>NIP. ............................
+                            </td>
+                            <td style="width:33.33%;vertical-align:top;padding:0 2mm;">
+                                Proktor
+                                <div style="height:19mm;"></div>
+                                <b>( ................................ )</b><br>NIP. ............................
+                            </td>
+                            <td style="width:33.33%;vertical-align:top;padding:0 2mm;">
+                                Pengawas Ruang
+                                <div style="height:19mm;"></div>
+                                <b>( ................................ )</b><br>NIP. ............................
+                            </td>
+                        </tr>
+                    </table>
+                </div>`;
+
+            eksekusiCetakDokumen(html);
+        }
+
         function eksekusiCetakDokumen(html) {
             const printArea = document.getElementById('print-area');
+            if (!printArea) return showAlert('Kesalahan', 'Area cetak tidak ditemukan.');
+
             printArea.innerHTML = html;
             printArea.classList.remove('hidden');
-            setTimeout(() => {
-                window.print();
+
+            // Daftarkan pembersihan sebelum membuka dialog; beberapa browser
+            // mengirim event afterprint segera setelah dialog ditutup.
+            const bersihkan = function() {
                 printArea.classList.add('hidden');
                 printArea.innerHTML = '';
-            }, 500);
+                window.removeEventListener('afterprint', bersihkan);
+            };
+            window.addEventListener('afterprint', bersihkan, { once: true });
+
+            // Tunggu browser menyelesaikan layout sebelum dialog cetak dibuka.
+            requestAnimationFrame(function() {
+                requestAnimationFrame(function() {
+                    window.print();
+                });
+            });
         }
 
         function switchTabGuru(tabId) {
