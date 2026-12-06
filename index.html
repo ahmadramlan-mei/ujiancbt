@@ -1610,7 +1610,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         <h3 class="font-bold text-slate-700">Tambah Akun Guru Baru</h3>
                         <p class="text-xs text-slate-500 mt-1">Guru hanya dapat mengakses ringkasan soal dari mapel yang diampunya.</p>
                     </div>
-                    <div class="p-6 grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-6 gap-4">
                         <div class="md:col-span-1 flex flex-col justify-end">
                             <label class="block text-sm font-medium text-slate-700 mb-1">Username / NIP</label>
                             <input type="text" id="input-guru-username" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
@@ -1629,6 +1629,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                                 <!-- Checkboxes populated via JS -->
                             </div>
                         </div>
+                        <div class="md:col-span-1 flex flex-col justify-end">
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Kelas Diampu (Bisa lebih dari satu)</label>
+                            <div id="input-guru-kelas-container" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50 text-sm h-[70px] overflow-y-auto border-slate-200 shadow-inner space-y-1 custom-scrollbar">
+                                <!-- Checkbox kelas diisi dari Pengaturan -->
+                            </div>
+                        </div>
                         <div class="md:col-span-1 flex flex-col justify-end pb-[2px] gap-2">
                             <button id="btn-simpan-guru" onclick="simpanGuru()" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition text-sm shadow-md h-[38px]">Simpan Guru</button>
                             <button id="btn-batal-edit-guru" onclick="batalEditGuru()" class="hidden w-full bg-slate-500 hover:bg-slate-600 text-white px-4 py-2 rounded-lg font-medium transition text-sm shadow-md h-[38px]">Batal Edit</button>
@@ -1644,6 +1650,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                                     <th class="p-4 font-semibold w-32">Username</th>
                                     <th class="p-4 font-semibold">Nama Lengkap Guru</th>
                                     <th class="p-4 font-semibold w-48">Mapel Diampu</th>
+                                    <th class="p-4 font-semibold w-48">Kelas Diampu</th>
                                     <th class="p-4 font-semibold w-32">Password</th>
                                     <th class="p-4 font-semibold w-32 text-center">Aksi</th>
                                 </tr>
@@ -3381,22 +3388,35 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         showAlert('Gagal Memuat Guru', (data && data.pesan) || 'Server tidak mengirim data guru yang valid.');
                         return;
                     }
-                    if (!Array.isArray(data.mapel) || !Array.isArray(data.gurus)) {
-                        showAlert('Data Guru Tidak Lengkap', 'Respons server tidak memiliki daftar mata pelajaran atau guru dalam format yang benar.');
+                    if (!Array.isArray(data.mapel) || !Array.isArray(data.kelas) || !Array.isArray(data.gurus)) {
+                        showAlert('Data Guru Tidak Lengkap', 'Respons server belum memuat daftar mapel, kelas, dan guru.');
                         return;
                     }
                     const containerMapel = document.getElementById('input-guru-mapel-container');
+                    const containerKelas = document.getElementById('input-guru-kelas-container');
                     if (containerMapel) {
                         containerMapel.innerHTML = `
                             <label class="flex items-center space-x-2 p-1.5 hover:bg-blue-50 rounded cursor-pointer border-b border-slate-200 transition-colors">
-                                <input type="checkbox" value="Semua Mapel" class="guru-mapel-checkbox w-4 h-4 text-blue-600 focus:ring-blue-500 rounded border-slate-300">
+                                <input type="checkbox" value="Semua Mapel" class="guru-mapel-checkbox w-4 h-4 text-blue-600 rounded border-slate-300">
                                 <span class="text-xs font-bold text-slate-700">Semua Mapel (Full Akses)</span>
                             </label>`;
                         data.mapel.forEach(m => {
+                            const safeM = String(m).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
                             containerMapel.innerHTML += `
-                                <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-100 rounded cursor-pointer transition-colors">
-                                    <input type="checkbox" value="${m}" class="guru-mapel-checkbox w-4 h-4 text-blue-600 focus:ring-blue-500 rounded border-slate-300">
-                                    <span class="text-xs font-medium text-slate-600">${m}</span>
+                                <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-100 rounded cursor-pointer">
+                                    <input type="checkbox" value="${safeM}" class="guru-mapel-checkbox w-4 h-4 text-blue-600 rounded border-slate-300">
+                                    <span class="text-xs font-medium text-slate-600">${safeM}</span>
+                                </label>`;
+                        });
+                    }
+                    if (containerKelas) {
+                        containerKelas.innerHTML = '';
+                        data.kelas.forEach(k => {
+                            const safeK = String(k).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+                            containerKelas.innerHTML += `
+                                <label class="flex items-center space-x-2 p-1.5 hover:bg-slate-100 rounded cursor-pointer">
+                                    <input type="checkbox" value="${safeK}" class="guru-kelas-checkbox w-4 h-4 text-emerald-600 rounded border-slate-300">
+                                    <span class="text-xs font-medium text-slate-600">${safeK}</span>
                                 </label>`;
                         });
                     }
@@ -3404,7 +3424,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     if (!tbody) return;
                     tbody.innerHTML = '';
                     if (data.gurus.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">Tidak ada data guru.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500">Tidak ada data guru.</td></tr>`;
                         return;
                     }
                     data.gurus.forEach(g => {
@@ -3413,10 +3433,11 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                             <tr class="hover:bg-slate-50 transition-colors">
                                 <td class="p-4 font-mono font-medium text-slate-700">${g.username || ''}</td>
                                 <td class="p-4 font-medium text-slate-900">${g.nama || ''}</td>
-                                <td class="p-4"><span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded text-xs font-bold">${g.mapel || ''}</span></td>
+                                <td class="p-4"><span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded text-xs font-bold">${g.mapel || 'Belum diatur'}</span></td>
+                                <td class="p-4"><span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-bold">${g.kelas || 'Belum diatur'}</span></td>
                                 <td class="p-4 text-slate-500 text-xs font-mono">${g.pass || ''}</td>
                                 <td class="p-4 text-center whitespace-nowrap">
-                                    <button onclick="editGuru(${Number(g.row)}, '${safe(g.username)}', '${safe(g.pass)}', '${safe(g.nama)}', '${safe(g.mapel)}')" class="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-xs font-bold transition mr-1">Edit</button>
+                                    <button onclick="editGuru(${Number(g.row)}, '${safe(g.username)}', '${safe(g.pass)}', '${safe(g.nama)}', '${safe(g.mapel)}', '${safe(g.kelas)}')" class="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-xs font-bold transition mr-1">Edit</button>
                                     <button onclick="konfirmasiHapusGuru(${Number(g.row)}, '${safe(g.nama)}')" class="text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">Hapus</button>
                                 </td>
                             </tr>`;
@@ -3429,18 +3450,19 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 .getDataGuruAdmin();
         }
 
-        function editGuru(row, username, pass, nama, mapelStr) {
+        function editGuru(row, username, pass, nama, mapelStr, kelasStr) {
             editGuruRow = row;
             document.getElementById('input-guru-username').value = username;
             document.getElementById('input-guru-pass').value = pass;
             document.getElementById('input-guru-nama').value = nama;
-
-            const checkboxes = document.querySelectorAll('.guru-mapel-checkbox');
-            const mapelArr = mapelStr.split(/[,;\n]+/).map(item => item.trim());
-            checkboxes.forEach(cb => {
+            const mapelArr = String(mapelStr || '').split(/[,;\n]+/).map(item => item.trim());
+            document.querySelectorAll('.guru-mapel-checkbox').forEach(cb => {
                 cb.checked = mapelArr.includes(cb.value) || mapelStr === 'Semua Mapel';
             });
-
+            const kelasArr = String(kelasStr || '').split(/[,;\n]+/).map(item => item.trim());
+            document.querySelectorAll('.guru-kelas-checkbox').forEach(cb => {
+                cb.checked = kelasArr.includes(cb.value);
+            });
             document.getElementById('btn-simpan-guru').textContent = 'Update Guru';
             document.getElementById('btn-batal-edit-guru').classList.remove('hidden');
         }
@@ -3450,47 +3472,36 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             document.getElementById('input-guru-username').value = '';
             document.getElementById('input-guru-pass').value = '';
             document.getElementById('input-guru-nama').value = '';
-            document.querySelectorAll('.guru-mapel-checkbox').forEach(cb => cb.checked = false);
-            
+            document.querySelectorAll('.guru-mapel-checkbox, .guru-kelas-checkbox').forEach(cb => cb.checked = false);
             document.getElementById('btn-simpan-guru').textContent = 'Simpan Guru';
             document.getElementById('btn-batal-edit-guru').classList.add('hidden');
         }
 
         function simpanGuru() {
-            const checkboxes = document.querySelectorAll('.guru-mapel-checkbox:checked');
-            const selectedOptions = Array.from(checkboxes).map(cb => cb.value);
-            let mapelValue = selectedOptions.join(', ');
-            if(selectedOptions.includes('Semua Mapel')) mapelValue = 'Semua Mapel';
-
+            const selectedMapel = Array.from(document.querySelectorAll('.guru-mapel-checkbox:checked')).map(cb => cb.value);
+            const selectedKelas = Array.from(document.querySelectorAll('.guru-kelas-checkbox:checked')).map(cb => cb.value);
+            let mapelValue = selectedMapel.join(', ');
+            if (selectedMapel.includes('Semua Mapel')) mapelValue = 'Semua Mapel';
             const data = {
                 username: document.getElementById('input-guru-username').value.trim(),
                 password: document.getElementById('input-guru-pass').value.trim(),
                 nama: document.getElementById('input-guru-nama').value.trim(),
-                mapel: mapelValue
+                mapel: mapelValue,
+                kelas: selectedKelas.join(', ')
             };
-            
-            if(!data.username || !data.password || !data.nama || !data.mapel) {
-                showAlert('Peringatan', 'Harap isi semua kolom dan centang minimal 1 mapel!'); return;
+            if (!data.username || !data.password || !data.nama || !data.mapel || !data.kelas) {
+                showAlert('Peringatan', 'Lengkapi identitas guru, pilih minimal satu mata pelajaran dan satu kelas yang diampu.'); return;
             }
-            
             showLoading(editGuruRow ? "Mengupdate..." : "Menyimpan...");
-            if (editGuruRow) {
-                google.script.run.withSuccessHandler(function(res) {
-                    hideLoading();
-                    if(res.status) {
-                        batalEditGuru();
-                        loadDataGuru();
-                    } else showAlert('Gagal', res.pesan);
-                }).updateGuruAdmin(editGuruRow, data);
-            } else {
-                google.script.run.withSuccessHandler(function(res) {
-                    hideLoading();
-                    if(res.status) {
-                        batalEditGuru();
-                        loadDataGuru();
-                    } else showAlert('Gagal', res.pesan);
-                }).tambahGuruAdmin(data);
-            }
+            const selesai = function(res) {
+                hideLoading();
+                if (res && res.status) {
+                    batalEditGuru();
+                    loadDataGuru();
+                } else showAlert('Gagal', (res && res.pesan) || 'Data guru gagal disimpan.');
+            };
+            if (editGuruRow) google.script.run.withSuccessHandler(selesai).updateGuruAdmin(editGuruRow, data);
+            else google.script.run.withSuccessHandler(selesai).tambahGuruAdmin(data);
         }
 
         function konfirmasiHapusGuru(row, nama) {
@@ -3557,7 +3568,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         </tr>
                     `;
                 });
-            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter);
+            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter, currUser.nisn, currUser.sessionToken);
         }
 
         function konfirmasiHapusSoalAdmin(row) {
@@ -3565,7 +3576,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         }
         function eksekusiHapusSoalAdmin(row) {
             showLoading("Menghapus soal...");
-            google.script.run.withSuccessHandler(function() { hideLoading(); loadRingkasanSoalAdmin(); }).hapusSoalGuru(row);
+            google.script.run.withSuccessHandler(function() { hideLoading(); loadRingkasanSoalAdmin(); }).hapusSoalGuru(row, currUser.nisn, currUser.role, currUser.sessionToken);
         }
 
         function loadKelengkapanAdmin() {
@@ -3868,7 +3879,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             const jenisAsesmen = document.getElementById('guru-jenis-asesmen-import').value;
             
             let finalData = dataUploadBulk.map(s => ({
-                ...s, jenisAsesmen: jenisAsesmen, mapel: mapel, kelas: kelas, tipe: tipe, pembuat: currUser.nama
+                ...s, username: currUser.nisn, sessionToken: currUser.sessionToken, jenisAsesmen: jenisAsesmen, mapel: mapel, kelas: kelas, tipe: tipe, pembuat: currUser.nama
             }));
 
             showLoading('Mengupload ' + finalData.length + ' Soal ke Database...');
@@ -3886,6 +3897,10 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
         function loadDataFilterGuru() {
             google.script.run.withSuccessHandler(function(data) {
+                if (!data || data.status === false) {
+                    showAlert('Akses Guru Belum Diatur', (data && data.pesan) || 'Hubungi Admin untuk mengatur mapel dan kelas Anda.');
+                    return;
+                }
                 const selMapel = document.getElementById('guru-mapel');
                 const selKelas = document.getElementById('guru-kelas');
                 const selMapelImport = document.getElementById('guru-mapel-import');
@@ -3907,32 +3922,41 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
                 selMapel.innerHTML = ''; selKelas.innerHTML = '';
                 selMapelImport.innerHTML = ''; selKelasImport.innerHTML = '';
-                
-                let allowedMapels = data.mapel;
-                let isRestrictedGuru = (currUser.role === 'guru' && currUser.mapelDiampu && currUser.mapelDiampu !== "Semua Mapel" && currUser.mapelDiampu !== "-");
+                filterMapelRingkasan.innerHTML = '';
+                filterKelasRingkasan.innerHTML = '';
 
-                if (isRestrictedGuru) {
-                    allowedMapels = currUser.mapelDiampu.split(/[,;\n]+/).map(item => item.trim()).filter(Boolean);
-                    filterMapelRingkasan.innerHTML = ''; 
-                } else {
-                    filterMapelRingkasan.innerHTML = '<option value="Semua Mapel">Semua Mapel</option>';
+                const isGuruAccount = String(currUser.role || '').toLowerCase() === 'guru';
+                const allowedMapels = data.mapel || [];
+                const allowedClasses = data.kelas || [];
+
+                if (!allowedMapels.length || !allowedClasses.length) {
+                    [selMapel, selMapelImport, selKelas, selKelasImport].forEach(function(sel) {
+                        if (sel) sel.innerHTML = '<option value="">Belum ditugaskan Admin</option>';
+                    });
+                    [filterMapelRingkasan, filterKelasRingkasan].forEach(function(sel) {
+                        if (sel) sel.innerHTML = '<option value="">Belum ada penugasan</option>';
+                    });
+                    showAlert('Penugasan Belum Lengkap', 'Akun guru belum memiliki mata pelajaran atau kelas. Admin harus mengaturnya melalui Manajemen Guru sebelum guru dapat mengunggah soal.');
+                    return;
                 }
 
-                filterKelasRingkasan.innerHTML = '<option value="Semua Kelas">Semua Kelas</option>';
+                if (!isGuruAccount) {
+                    filterMapelRingkasan.innerHTML = '<option value="Semua Mapel">Semua Mapel</option>';
+                    filterKelasRingkasan.innerHTML = '<option value="Semua Kelas">Semua Kelas</option>';
+                }
 
                 allowedMapels.forEach(m => {
                     selMapel.innerHTML += `<option value="${m}">${m}</option>`;
                     selMapelImport.innerHTML += `<option value="${m}">${m}</option>`;
                     filterMapelRingkasan.innerHTML += `<option value="${m}">${m}</option>`;
                 });
-                data.kelas.forEach(k => {
+                allowedClasses.forEach(k => {
                     selKelas.innerHTML += `<option value="${k}">${k}</option>`;
                     selKelasImport.innerHTML += `<option value="${k}">${k}</option>`;
                     filterKelasRingkasan.innerHTML += `<option value="${k}">${k}</option>`;
                 });
-                
-                document.getElementById('tabel-ringkasan-soal').innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-500">Silakan pilih filter Mapel dan Kelas di atas, lalu klik Refresh Data untuk menampilkan soal.</td></tr>';
-            }).getFilterDataGuru();
+                                document.getElementById('tabel-ringkasan-soal').innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-500">Silakan pilih filter Mapel dan Kelas di atas, lalu klik Refresh Data untuk menampilkan soal.</td></tr>';
+            }).getFilterDataGuru(currUser.nisn, currUser.role, currUser.sessionToken);
         }
 
         function previewGambarUrl(url) {
@@ -4031,6 +4055,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         function simpanSoal() {
             const tipe = document.getElementById('guru-tipe-soal').value;
             let soalData = {
+                username: currUser.nisn, sessionToken: currUser.sessionToken,
                 jenisAsesmen: document.getElementById('guru-jenis-asesmen').value,
                 mapel: document.getElementById('guru-mapel').value,
                 kelas: document.getElementById('guru-kelas').value,
@@ -4138,7 +4163,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         </tr>
                     `;
                 });
-            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter);
+            }).getRingkasanSoalGuru(mapelFilter, kelasFilter, currUser.nama, currUser.role, currUser.mapelDiampu, jenisFilter, currUser.nisn, currUser.sessionToken);
         }
 
         function editSoal(row) {
@@ -4196,7 +4221,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 document.getElementById('btn-batal-edit').classList.remove('hidden');
                 
                 switchTabGuru('buat');
-            }).getDetailSoal(row);
+            }).getDetailSoal(row, currUser.nisn, currUser.role, currUser.sessionToken);
         }
 
         function konfirmasiHapusSoal(row) {
@@ -4204,7 +4229,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         }
         function eksekusiHapusSoal(row) {
             showLoading("Menghapus soal...");
-            google.script.run.withSuccessHandler(function() { hideLoading(); loadRingkasanSoal(); }).hapusSoalGuru(row);
+            google.script.run.withSuccessHandler(function() { hideLoading(); loadRingkasanSoal(); }).hapusSoalGuru(row, currUser.nisn, currUser.role, currUser.sessionToken);
         }
 
         function mulaiSiswa() {
