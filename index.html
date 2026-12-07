@@ -4771,11 +4771,13 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     }
                 })
                 .withFailureHandler(function(err) {
-                    // Gangguan jaringan tidak boleh mengunci tombol sampai halaman di-refresh.
+                    // Tampilkan pesan asli dari Worker agar penyebab penolakan terlihat.
                     window.cbtSedangMengirim = false;
-                    tampilkanMenungguAntreanCBT_('Koneksi terputus sebelum penerimaan dapat dikonfirmasi. Jawaban masih tersimpan di perangkat. Tekan tombol untuk mencoba kembali.');
+                    const detail = (err && err.message) ? String(err.message) : 'Tidak ada rincian kesalahan dari browser.';
+                    tampilkanMenungguAntreanCBT_('Pengiriman belum diterima Firestore. Penyebab: ' + detail + '. Jawaban tetap tersimpan di perangkat. Tekan tombol untuk mencoba kembali.');
                     const btn = document.getElementById('cbt-retry-send');
                     if (btn) btn.classList.remove('hidden');
+                    console.error('CBT Firestore submit error:', err);
                 })
                 .simpanJawaban(payload);
         }
