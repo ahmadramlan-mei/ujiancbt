@@ -1521,17 +1521,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         <table class="w-full text-sm">
                             <thead class="bg-slate-50 border-b border-slate-200">
                                 <tr>
-                                    <th class="px-5 py-3 text-center font-semibold text-slate-600 w-12">
-                                        <div class="flex flex-col items-center gap-1">
-                                            <input type="checkbox"
-                                                id="status-login-pilih-semua"
-                                                title="Pilih semua siswa yang dapat direset"
-                                                aria-label="Pilih semua siswa yang dapat direset"
-                                                onchange="pilihSemuaStatusLogin(this.checked)"
-                                                style="width:20px;height:20px;cursor:pointer;accent-color:#2563eb;">
-                                            <span class="text-xs">Semua</span>
-                                        </div>
-                                    </th>
+                                    <th class="px-5 py-3 text-center font-semibold text-slate-600 w-12">Pilih</th>
                                     <th class="px-5 py-3 text-left font-semibold text-slate-600">No.</th>
                                     <th class="px-5 py-3 text-left font-semibold text-slate-600">Nama Siswa</th>
                                     <th class="px-5 py-3 text-left font-semibold text-slate-600">NISN</th>
@@ -2525,7 +2515,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
             if (isUjianAktif && typeof google !== 'undefined') {
                 const sekarang = Date.now();
-                if (!progressServerSedangSimpan && (sekarang - progressServerTerakhir >= 4000)) {
+                if (!progressServerSedangSimpan && (sekarang - progressServerTerakhir >= 30000)) {
                     progressServerSedangSimpan = true;
                     google.script.run.withSuccessHandler(function() {
                         progressServerSedangSimpan = false;
@@ -3166,11 +3156,6 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
                 const tbody = document.getElementById('status-login-table-body');
                 tbody.innerHTML = "";
-                const pilihSemua = document.getElementById('status-login-pilih-semua');
-                if (pilihSemua) {
-                    pilihSemua.checked = false;
-                    pilihSemua.indeterminate = false;
-                }
 
                 if(!data.peserta || data.peserta.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Belum ada data siswa.</td></tr>';
@@ -3185,7 +3170,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     const namaAman = String(siswa.nama || '').replace(/"/g, '&quot;');
                     const checkbox = dapatReset
                         ? `<label style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;cursor:pointer;position:relative;z-index:20;pointer-events:auto;">
-                             <input type="checkbox" class="status-login-check" value="${nisnAman}" aria-label="Pilih ${namaAman} untuk reset login" onclick="event.stopPropagation();" onchange="this.setAttribute('aria-checked', this.checked ? 'true' : 'false'); perbaruiPilihSemuaStatusLogin();" style="appearance:auto !important;-webkit-appearance:checkbox !important;width:20px;height:20px;cursor:pointer;pointer-events:auto;position:relative;z-index:21;margin:0;accent-color:#dc2626;">
+                             <input type="checkbox" class="status-login-check" value="${nisnAman}" aria-label="Pilih ${namaAman} untuk reset login" onclick="event.stopPropagation();" onchange="this.setAttribute('aria-checked', this.checked ? 'true' : 'false');" style="appearance:auto !important;-webkit-appearance:checkbox !important;width:20px;height:20px;cursor:pointer;pointer-events:auto;position:relative;z-index:21;margin:0;accent-color:#dc2626;">
                            </label>`
                         : `<input type="checkbox" class="status-login-check" value="${nisnAman}" disabled title="Reset hanya untuk status Login atau Mengerjakan" style="appearance:auto !important;-webkit-appearance:checkbox !important;width:20px;height:20px;display:inline-block;">`;
 
@@ -3202,36 +3187,6 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     `);
                 });
             }).getStatusLoginAdmin(currUser.nisn, currUser.sessionToken);
-        }
-
-        function pilihSemuaStatusLogin(pilih) {
-            // Hanya pilih siswa yang memenuhi syarat reset (Login/Mengerjakan).
-            const checks = document.querySelectorAll(
-                '#status-login-table-body .status-login-check:not(:disabled)'
-            );
-
-            checks.forEach(function(check) {
-                check.checked = pilih;
-                check.setAttribute('aria-checked', pilih ? 'true' : 'false');
-            });
-
-            perbaruiPilihSemuaStatusLogin();
-        }
-
-        function perbaruiPilihSemuaStatusLogin() {
-            const master = document.getElementById('status-login-pilih-semua');
-            if (!master) return;
-
-            const checks = Array.from(document.querySelectorAll(
-                '#status-login-table-body .status-login-check:not(:disabled)'
-            ));
-
-            const terpilih = checks.filter(function(check) {
-                return check.checked;
-            }).length;
-
-            master.checked = checks.length > 0 && terpilih === checks.length;
-            master.indeterminate = terpilih > 0 && terpilih < checks.length;
         }
 
         function resetLoginTerpilih() {
@@ -4825,10 +4780,10 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     // Tampilkan pesan asli dari Worker agar penyebab penolakan terlihat.
                     window.cbtSedangMengirim = false;
                     const detail = (err && err.message) ? String(err.message) : 'Tidak ada rincian kesalahan dari browser.';
-                    tampilkanMenungguAntreanCBT_('Pengiriman belum diterima Firestore. Penyebab: ' + detail + '. Jawaban tetap tersimpan di perangkat. Tekan tombol untuk mencoba kembali.');
+                    tampilkanMenungguAntreanCBT_('Pengiriman belum diterima Google Spreadsheet. Penyebab: ' + detail + '. Jawaban tetap tersimpan di perangkat. Tekan tombol untuk mencoba kembali.');
                     const btn = document.getElementById('cbt-retry-send');
                     if (btn) btn.classList.remove('hidden');
-                    console.error('CBT Firestore submit error:', err);
+                    console.error('CBT Google Sheets submit error:', err);
                 })
                 .simpanJawaban(payload);
         }
