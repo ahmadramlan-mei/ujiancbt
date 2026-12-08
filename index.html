@@ -2525,7 +2525,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
             if (isUjianAktif && typeof google !== 'undefined') {
                 const sekarang = Date.now();
-                if (!progressServerSedangSimpan && (sekarang - progressServerTerakhir >= 30000)) {
+                if (!progressServerSedangSimpan && (sekarang - progressServerTerakhir >= 4000)) {
                     progressServerSedangSimpan = true;
                     google.script.run.withSuccessHandler(function() {
                         progressServerSedangSimpan = false;
@@ -4780,7 +4780,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             google.script.run
                 .withSuccessHandler(function(res) {
                     if (!res || !res.status || !res.ditemukan) {
-                        setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 1000);
+                        setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 4000);
                         return;
                     }
                     if (res.antrean === 'BERHASIL') {
@@ -4792,12 +4792,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         if (btn) btn.classList.remove('hidden');
                     } else {
                         tampilkanMenungguAntreanCBT_('Status: ' + res.antrean + '. Jawaban Anda sudah tercatat.');
-                        setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 1000);
+                        setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 4000);
                     }
                 })
                 .withFailureHandler(function() {
                     tampilkanMenungguAntreanCBT_('Koneksi pemeriksaan sedang terganggu. Jawaban tetap disimpan di perangkat dan akan diperiksa kembali.');
-                    setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 2500);
+                    setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 6000);
                 })
                 .cekStatusPengiriman(submissionId, nisn);
         }
