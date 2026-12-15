@@ -92,8 +92,16 @@
         .preview-garis { color:#475569; }
         .preview-kunci { margin-top:13px; padding:10px 12px; background:#ecfdf5; border-left:4px solid #059669; border-radius:5px; line-height:1.5; overflow-wrap:anywhere; }
         .preview-cetak-kop { text-align:center; margin-bottom:22px; color:#000; }
-        .preview-cetak-kop h2 { font-size:18px; font-weight:700; margin:0 0 5px; }
+        .preview-cetak-kop h2 { font-size:20px; font-weight:700; margin:0 0 5px; letter-spacing:.4px; }
         .preview-cetak-kop p { margin:3px 0; font-size:11px; }
+        .dokumen-identitas { display:grid; grid-template-columns:1fr 1fr; gap:8px 22px; margin:18px 0 16px; font-size:12px; }
+        .dokumen-identitas div { border-bottom:1px dotted #64748b; padding:5px 0; }
+        .dokumen-petunjuk { font-size:12px; margin:12px 0 18px; line-height:1.5; }
+        .dokumen-kunci { page-break-before:always; break-before:page; margin-top:24px; color:#000; }
+        .dokumen-kunci h2 { text-align:center; font-size:18px; margin:0 0 16px; font-weight:700; }
+        .dokumen-kunci ol { padding-left:25px; }
+        .dokumen-kunci li { padding:5px 0; border-bottom:1px dotted #cbd5e1; font-size:12px; line-height:1.5; }
+        .dokumen-catatan { font-size:10px; margin-top:14px; font-style:italic; }
 
         /* Pengaturan cetak administrasi: terisolasi dari tema/warna aplikasi. */
         @page { size: A4 portrait; margin: 8mm; }
@@ -189,6 +197,13 @@
                 word-wrap: break-word;
             }
 
+            #print-area.print-dokumen-soal { position: static !important; top: auto !important; left: auto !important; width: 100% !important; max-width: 100% !important; }
+            #print-area .dokumen-kunci { page-break-before: always !important; break-before: page !important; }
+            #print-area .preview-soal-item { border: 0 !important; border-bottom: 1px solid #999 !important; border-radius: 0 !important; padding: 12px 2px !important; margin: 0 0 10px !important; }
+            #print-area .preview-soal-meta span { border: 1px solid #999 !important; border-radius: 0 !important; }
+            #print-area .preview-opsi { border: 0 !important; border-radius: 0 !important; padding: 4px 8px !important; margin: 3px 0 !important; }
+            #print-area .preview-gambar { max-height: 220px !important; }
+            #print-area .dokumen-identitas { display: grid !important; grid-template-columns: 1fr 1fr !important; }
             .cetak-page-break {
                 display: block !important;
                 height: 0 !important;
@@ -2332,7 +2347,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <p id="preview-soal-guru-info" class="text-sm text-slate-500"></p>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="cetakPreviewSoalGuru()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">Cetak</button>
+                    <button onclick="cetakPreviewSoalGuru()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">Cetak / Simpan PDF</button>
                     <button onclick="tutupPreviewSoalGuru()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-semibold">Tutup</button>
                 </div>
             </div>
@@ -4490,7 +4505,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     kunciTampil = hurufTampil[k] || escape(k || '-');
                 }
             } else if (tipe === 'IS') {
-                isiOpsi = '<div class="preview-opsi preview-isian">Jawaban siswa: ______________________________</div>';
+                isiOpsi = '<div class="preview-opsi preview-isian">Jawaban: __________________________________________________</div>';
                 kunciTampil = escape(data.kunci || '-');
             } else if (tipe === 'MJD') {
                 const pasangan = [];
@@ -4502,31 +4517,56 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 });
                 const targets = acakPreviewSoal(pasangan.map(x => x.target), 'GURU-PREVIEW-MJD|'+mapel+'|'+data.id);
                 isiOpsi = pasangan.map(x => `<div class="preview-opsi"><b>${x.huruf}.</b> ${x.premis}<span class="preview-garis"> → __________________</span></div>`).join('') +
-                    (targets.length ? `<div class="preview-daftar-target"><b>Pilihan pasangan:</b> ${targets.map((x,i) => `<span>${['1','2','3','4'][i]}. ${x}</span>`).join(' &nbsp; | &nbsp; ')}</div>` : '');
+                    (targets.length ? `<div class="preview-daftar-target"><b>Pilihan pasangan:</b> ${targets.map((x,i) => `<span>${i+1}. ${x}</span>`).join(' &nbsp; | &nbsp; ')}</div>` : '');
                 kunciTampil = pasangan.map(x => x.huruf + ' → ' + escape(x.target)).join('; ');
             } else {
                 kunciTampil = escape(data.kunci || '-');
             }
             const gambar = data.gambarUrl ? `<img src="${escape(data.gambarUrl)}" alt="Gambar soal ${nomor}" class="preview-gambar">` : '';
-            return `<article class="preview-soal-item">
+            const soalHtml = `<article class="preview-soal-item">
                 <div class="preview-soal-meta"><b>Soal ${nomor}</b><span>${escape(data.kelas || '-')}</span><span>${escape(labelTipe)}</span></div>
                 <div class="preview-soal-pertanyaan">${gambar}${data.pertanyaan || ''}</div>
                 <div class="preview-soal-opsi">${isiOpsi}</div>
-                <div class="preview-kunci"><b>Kunci jawaban:</b> ${kunciTampil || '-'}</div>
             </article>`;
+            return { soalHtml: soalHtml, kunciHtml: `<li><b>Nomor ${nomor} (${escape(data.kelas || '-')}):</b> ${kunciTampil || '-'}</li>` };
+        }
+
+        function susunDokumenSoalGuru(info, isiSoal, isiKunci) {
+            return `<div class="preview-cetak-kop">
+                    <h2>NASKAH SOAL</h2>
+                    <p><b>${teksCetakAman(info.mapel || '')}</b></p>
+                    <p>${teksCetakAman(info.jenis || '')}</p>
+                </div>
+                <div class="dokumen-identitas">
+                    <div>Nama: __________________________________________</div>
+                    <div>Kelas: __________________________</div>
+                    <div>Hari / Tanggal: _________________________________</div>
+                    <div>Waktu: __________________________</div>
+                </div>
+                <div class="dokumen-petunjuk"><b>Petunjuk:</b> Bacalah setiap soal dengan teliti. Pilih atau tuliskan jawaban pada tempat yang telah disediakan.</div>
+                <div class="dokumen-daftar-soal">${isiSoal}</div>
+                <section class="dokumen-kunci">
+                    <h2>KUNCI JAWABAN — KHUSUS GURU</h2>
+                    <ol>${isiKunci}</ol>
+                    <p class="dokumen-catatan">Bagian kunci jawaban berada pada halaman terpisah. Hapus atau pisahkan bagian ini sebelum membagikan naskah soal kepada siswa.</p>
+                </section>`;
         }
 
         function cetakPreviewSoalGuru() {
             const isi = document.getElementById('preview-soal-guru-isi').innerHTML;
-            const info = document.getElementById('preview-soal-guru-info').textContent;
+            const infoText = document.getElementById('preview-soal-guru-info').textContent;
+            const bagian = infoText.split(' • ');
             const printArea = document.getElementById('print-area');
-            printArea.innerHTML = `<div class="preview-cetak-kop"><h2>PREVIEW BANK SOAL</h2><p>${teksCetakAman(info)}</p><p>Dokumen memuat soal dan kunci jawaban.</p></div>${isi}`;
+            printArea.classList.add('print-dokumen-soal');
+            const header = `<div class="preview-cetak-kop"><h2>NASKAH SOAL</h2><p><b>${teksCetakAman(bagian[0] || '')}</b></p><p>${teksCetakAman(bagian[1] || '')}</p></div>`;
+            printArea.innerHTML = header + `<div class="dokumen-identitas"><div>Nama: __________________________________________</div><div>Kelas: __________________________</div><div>Hari / Tanggal: _________________________________</div><div>Waktu: __________________________</div></div><div class="dokumen-petunjuk"><b>Petunjuk:</b> Bacalah setiap soal dengan teliti. Pilih atau tuliskan jawaban pada tempat yang telah disediakan.</div>` + isi;
             printArea.classList.remove('hidden');
             setTimeout(() => {
                 window.print();
                 printArea.classList.add('hidden');
+                printArea.classList.remove('print-dokumen-soal');
                 printArea.innerHTML = '';
-            }, 400);
+            }, 700);
         }
 
         function previewCetakSemuaSoalGuru() {
@@ -4554,9 +4594,11 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 function ambilBerikutnya() {
                     if (posisi >= ringkasan.length) {
                         hideLoading();
-                        const isi = hasil.map((d, i) => bangunKartuPreviewSoalGuru(d, i + 1, mapel)).join('');
+                        const kartu = hasil.map((d, i) => bangunKartuPreviewSoalGuru(d, i + 1, mapel));
+                        const isi = kartu.map(x => x.soalHtml).join('');
+                        const isiKunci = kartu.map(x => x.kunciHtml).join('');
                         document.getElementById('preview-soal-guru-info').textContent = mapel + ' • ' + jenis + ' • ' + hasil.length + ' soal';
-                        document.getElementById('preview-soal-guru-isi').innerHTML = isi;
+                        document.getElementById('preview-soal-guru-isi').innerHTML = isi + `<section id="preview-soal-guru-kunci" class="dokumen-kunci"><h2>KUNCI JAWABAN — KHUSUS GURU</h2><ol>${isiKunci}</ol><p class="dokumen-catatan">Bagian kunci jawaban berada pada halaman terpisah. Pisahkan bagian ini sebelum membagikan naskah soal kepada siswa.</p></section>`;
                         document.getElementById('modal-preview-soal-guru').classList.remove('hidden');
                         const area = document.getElementById('preview-soal-guru-isi');
                         renderMatematika(area);
