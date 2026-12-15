@@ -4576,15 +4576,16 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
 
             if (soal.tipe === 'PG' || soal.tipe === 'BS') {
                 soal.opsi.forEach(opt => {
-                    if(!opt.teks) return; 
-                    const isSelected = (jwbSiswa === opt.huruf);
+                    if(!opt.teks) return;
+                    const nilaiAsli = opt.nilai || opt.huruf;
+                    const isSelected = (jwbSiswa === nilaiAsli);
                     const selectedClass = isSelected ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500' : 'border-slate-200 hover:border-blue-300';
                     const html = `
                         <label class="block relative p-4 rounded-xl border ${selectedClass} cursor-pointer transition-all duration-200" id="lbl_${soal.id}_${opt.huruf}">
                             <div class="flex items-start">
                                 <div class="flex items-center h-5">
-                                    <input type="radio" name="opsi_${soal.id}" value="${opt.huruf}" ${isSelected ? 'checked' : ''} 
-                                        onchange="pilihJawaban('${soal.id}', '${opt.huruf}', '${soal.tipe}')" class="w-5 h-5 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <input type="radio" name="opsi_${soal.id}" value="${nilaiAsli}" ${isSelected ? 'checked' : ''} 
+                                        onchange="pilihJawaban('${soal.id}', '${nilaiAsli}', '${soal.tipe}')" class="w-5 h-5 text-blue-600 focus:ring-blue-500 cursor-pointer">
                                 </div>
                                 <div class="ml-3 flex-1 text-slate-700 font-medium whitespace-pre-wrap"><span class="font-bold mr-2">${opt.huruf}.</span> ${opt.teks}</div>
                             </div>
@@ -4595,15 +4596,16 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             } else if (soal.tipe === 'PGK') {
                 const jwbArr = jwbSiswa || [];
                 soal.opsi.forEach(opt => {
-                    if(!opt.teks) return; 
-                    const isSelected = jwbArr.includes(opt.huruf);
+                    if(!opt.teks) return;
+                    const nilaiAsli = opt.nilai || opt.huruf;
+                    const isSelected = jwbArr.includes(nilaiAsli);
                     const selectedClass = isSelected ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500' : 'border-slate-200 hover:border-blue-300';
                     const html = `
                         <label class="block relative p-4 rounded-xl border ${selectedClass} cursor-pointer transition-all duration-200" id="lbl_${soal.id}_${opt.huruf}">
                             <div class="flex items-start">
                                 <div class="flex items-center h-5">
-                                    <input type="checkbox" value="${opt.huruf}" ${isSelected ? 'checked' : ''} 
-                                        onchange="pilihJawaban('${soal.id}', '${opt.huruf}', 'PGK', this.checked)" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                                    <input type="checkbox" value="${nilaiAsli}" ${isSelected ? 'checked' : ''} 
+                                        onchange="pilihJawaban('${soal.id}', '${nilaiAsli}', 'PGK', this.checked)" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
                                 </div>
                                 <div class="ml-3 flex-1 text-slate-700 font-medium whitespace-pre-wrap"><span class="font-bold mr-2">${opt.huruf}.</span> ${opt.teks}</div>
                             </div>
@@ -4659,7 +4661,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     if(!opt.teks) return;
                     let lbl = document.getElementById(`lbl_${idSoal}_${opt.huruf}`);
                     if(lbl) {
-                        if(opt.huruf === nilai) lbl.className = "block relative p-4 rounded-xl border border-blue-500 bg-blue-50 ring-1 ring-blue-500 cursor-pointer transition-all duration-200";
+                        if((opt.nilai || opt.huruf) === nilai) lbl.className = "block relative p-4 rounded-xl border border-blue-500 bg-blue-50 ring-1 ring-blue-500 cursor-pointer transition-all duration-200";
                         else lbl.className = "block relative p-4 rounded-xl border border-slate-200 hover:border-blue-300 cursor-pointer transition-all duration-200";
                     }
                 });
@@ -4672,7 +4674,9 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 
                 if(jawabanSiswa[idSoal].length === 0) delete jawabanSiswa[idSoal];
                 
-                let lbl = document.getElementById(`lbl_${idSoal}_${nilai}`);
+                const soalPGK = dataSoal.find(s => s.id == idSoal);
+                const opsiTerpilih = soalPGK && soalPGK.opsi.find(opt => (opt.nilai || opt.huruf) === nilai);
+                let lbl = opsiTerpilih ? document.getElementById(`lbl_${idSoal}_${opsiTerpilih.huruf}`) : null;
                 if(lbl) {
                     if(isChecked) lbl.className = "block relative p-4 rounded-xl border border-blue-500 bg-blue-50 ring-1 ring-blue-500 cursor-pointer transition-all duration-200";
                     else lbl.className = "block relative p-4 rounded-xl border border-slate-200 hover:border-blue-300 cursor-pointer transition-all duration-200";
