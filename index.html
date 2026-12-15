@@ -4621,59 +4621,52 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 showAlert('Pilih Mata Pelajaran', 'Silakan pilih satu mata pelajaran terlebih dahulu. Preview hanya menampilkan mapel yang menjadi kewenangan akun guru.');
                 return;
             }
-            const punyaAkses = Array.isArray(guruPasanganAktif) && guruPasanganAktif.some(p => p.mapel === mapel);
-            if (!punyaAkses) {
+            const pasanganGuru = Array.isArray(guruPasanganAktif) ? guruPasanganAktif : [];
+            if (!pasanganGuru.some(p => p.mapel === mapel)) {
                 showAlert('Akses Ditolak', 'Mata pelajaran tersebut tidak termasuk kewenangan akun Anda.');
                 return;
             }
-            showLoading('Memuat seluruh soal mata pelajaran...');
-            // Backend memvalidasi sesi dan pasangan mapel-kelas guru; filter kelas sengaja Semua Kelas.
-            google.script.run.withSuccessHandler(function(ringkasan) {
-                if (!Array.isArray(ringkasan) || !ringkasan.length) {
-                    hideLoading();
-                    showAlert('Soal Tidak Ditemukan', 'Belum ada soal untuk mata pelajaran dan jenis asesmen yang dipilih pada kelas-kelas dalam kewenangan Anda.');
-                    return;
-                }
-                const hasil = [];
-                let posisi = 0;
-                function ambilBerikutnya() {
-                    if (posisi >= ringkasan.length) {
-                        hideLoading();
-                        const kartu = hasil.map((d, i) => bangunKartuPreviewSoalGuru(d, i + 1, mapel));
-                        const isi = kartu.map(x => x.soalHtml).join('');
-                        const isiKunci = kartu.map(x => x.kunciHtml).join('');
-                        document.getElementById('preview-soal-guru-info').textContent = mapel + ' • ' + jenis + ' • ' + hasil.length + ' soal';
-                        document.getElementById('preview-soal-guru-isi').innerHTML = isi + `<section id="preview-soal-guru-kunci" class="dokumen-kunci"><h2>KUNCI JAWABAN — KHUSUS GURU</h2><ol>${isiKunci}</ol><p class="dokumen-catatan">Bagian kunci jawaban berada pada halaman terpisah. Pisahkan bagian ini sebelum membagikan naskah soal kepada siswa.</p></section>`;
-                        document.getElementById('modal-preview-soal-guru').classList.remove('hidden');
-                        const area = document.getElementById('preview-soal-guru-isi');
-                        renderMatematika(area);
+
+            showLoading('Mengambil seluruh soal dalam satu permintaan...');
+            // Satu panggilan server membaca bank soal sekaligus dan memeriksa kewenangan guru di GAS.
+            google.script.run.withSuccessHandler(function(res) {
+                try {
+                    if (!res || res.status !== true || !Array.isArray(res.data)) {
+                        showAlert('Gagal Memuat Soal', (res && res.pesan) || 'Server tidak dapat menyiapkan dokumen soal.');
                         return;
                     }
-                    const item = ringkasan[posisi++];
-                    google.script.run.withSuccessHandler(function(detail) {
-                        if (!detail || detail.status === false) {
-                            hideLoading();
-                            showAlert('Gagal Memuat Soal', (detail && detail.pesan) || 'Salah satu soal tidak dapat dibuka. Proses dihentikan.');
-                            return;
-                        }
-                        // Pemeriksaan tambahan di browser; validasi otoritatif tetap dilakukan di GAS.
-                        if (detail.mapel !== mapel || !guruPasanganAktif.some(p => p.mapel === detail.mapel && p.kelas === detail.kelas)) {
-                            hideLoading();
-                            showAlert('Akses Ditolak', 'Server mengembalikan soal di luar kewenangan akun guru.');
-                            return;
-                        }
-                        hasil.push(detail);
-                        ambilBerikutnya();
-                    }).withFailureHandler(function(err) {
-                        hideLoading();
-                        showAlert('Gagal Memuat Soal', err && err.message ? err.message : 'Koneksi gagal saat mengambil detail salah satu soal. Silakan coba kembali.');
-                    }).getDetailSoal(item.row, currUser.nisn, currUser.role, currUser.sessionToken, item.jenisAsesmen || jenis);
+                    const hasil = res.data;
+                    if (!hasil.length) {
+                        showAlert('Soal Tidak Ditemukan', 'Belum ada soal untuk mata pelajaran dan jenis asesmen yang dipilih pada kelas-kelas dalam kewenangan Anda.');
+                        return;
+                    }
+                    // Validasi tambahan di browser; validasi otoritatif tetap dilakukan di GAS.
+                    if (hasil.some(d => d.mapel !== mapel || !pasanganGuru.some(p => p.mapel === d.mapel && p.kelas === d.kelas))) {
+                        showAlert('Akses Ditolak', 'Data yang diterima memuat soal di luar kewenangan akun guru.');
+                        return;
+                    }
+                    const kartu = hasil.map((d, i) => bangunKartuPreviewSoalGuru(d, i + 1, mapel));
+                    const isi = kartu.map(x => x.soalHtml).join('');
+                    const isiKunci = kartu.map(x => x.kunciHtml).join('');
+                    document.getElementById('preview-soal-guru-info').textContent = mapel + ' • ' + jenis + ' • ' + hasil.length + ' soal';
+                    document.getElementById('preview-soal-guru-isi').innerHTML = isi + `<section id="preview-soal-guru-kunci" class="dokumen-kunci"><h2>KUNCI JAWABAN — KHUSUS GURU</h2><ol>${isiKunci}</ol><p class="dokumen-catatan">Bagian kunci jawaban berada pada halaman terpisah. Pisahkan bagian ini sebelum membagikan naskah soal kepada siswa.</p></section>`;
+                    document.getElementById('modal-preview-soal-guru').classList.remove('hidden');
+                    const area = document.getElementById('preview-soal-guru-isi');
+                    // Soal ditampilkan dahulu; typesetting matematika berjalan setelah tampilan muncul.
+                    setTimeout(() => {
+                        try { renderMatematika(area); }
+                        catch (e) { console.warn('Render matematika preview:', e); }
+                    }, 0);
+                } catch (err) {
+                    console.error('Gagal menyusun preview soal:', err);
+                    showAlert('Gagal Menyusun Preview', 'Terjadi kendala saat menyusun dokumen soal. Silakan coba kembali.');
+                } finally {
+                    hideLoading();
                 }
-                ambilBerikutnya();
             }).withFailureHandler(function(err) {
                 hideLoading();
-                showAlert('Koneksi Gagal', err && err.message ? err.message : 'Tidak dapat mengambil daftar soal.');
-            }).getRingkasanSoalGuru(mapel, 'Semua Kelas', currUser.nama, currUser.role, currUser.mapelDiampu, jenis, currUser.nisn, currUser.sessionToken);
+                showAlert('Koneksi Gagal', err && err.message ? err.message : 'Tidak dapat mengambil data soal.');
+            }).getSoalGuruUntukCetak(mapel, jenis, currUser.nisn, currUser.sessionToken);
         }
 
         function editSoal(row, jenisAsesmen) {
