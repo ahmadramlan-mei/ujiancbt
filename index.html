@@ -4552,21 +4552,66 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 </section>`;
         }
 
-        function cetakPreviewSoalGuru() {
-            const isi = document.getElementById('preview-soal-guru-isi').innerHTML;
+        async function cetakPreviewSoalGuru() {
+            const tombolCetak = document.querySelector('#modal-preview-soal-guru button[onclick="cetakPreviewSoalGuru()"]');
+            const isiSumber = document.getElementById('preview-soal-guru-isi');
             const infoText = document.getElementById('preview-soal-guru-info').textContent;
-            const bagian = infoText.split(' • ');
+            if (!isiSumber || !isiSumber.innerHTML.trim()) {
+                showAlert('Dokumen Kosong', 'Preview soal belum selesai dimuat. Silakan muat ulang preview terlebih dahulu.');
+                return;
+            }
+            if (tombolCetak) { tombolCetak.disabled = true; tombolCetak.textContent = 'Menyiapkan PDF...'; }
+
             const printArea = document.getElementById('print-area');
-            printArea.classList.add('print-dokumen-soal');
+            const bagian = infoText.split(' • ');
             const header = `<div class="preview-cetak-kop"><h2>NASKAH SOAL</h2><p><b>${teksCetakAman(bagian[0] || '')}</b></p><p>${teksCetakAman(bagian[1] || '')}</p></div>`;
-            printArea.innerHTML = header + `<div class="dokumen-identitas"><div>Nama: __________________________________________</div><div>Kelas: __________________________</div><div>Hari / Tanggal: _________________________________</div><div>Waktu: __________________________</div></div><div class="dokumen-petunjuk"><b>Petunjuk:</b> Bacalah setiap soal dengan teliti. Pilih atau tuliskan jawaban pada tempat yang telah disediakan.</div>` + isi;
+            printArea.classList.add('print-dokumen-soal');
+            printArea.innerHTML = header + `<div class="dokumen-identitas"><div>Nama: __________________________________________</div><div>Kelas: __________________________</div><div>Hari / Tanggal: _________________________________</div><div>Waktu: __________________________</div></div><div class="dokumen-petunjuk"><b>Petunjuk:</b> Bacalah setiap soal dengan teliti. Pilih atau tuliskan jawaban pada tempat yang telah disediakan.</div>` + isiSumber.innerHTML;
             printArea.classList.remove('hidden');
-            setTimeout(() => {
-                window.print();
+
+            let sudahDibersihkan = false;
+            let fallbackTimer = null;
+            const bersihkan = function() {
+                if (sudahDibersihkan) return;
+                sudahDibersihkan = true;
+                if (fallbackTimer) clearTimeout(fallbackTimer);
+                window.removeEventListener('afterprint', bersihkan);
                 printArea.classList.add('hidden');
                 printArea.classList.remove('print-dokumen-soal');
                 printArea.innerHTML = '';
-            }, 700);
+                if (tombolCetak) { tombolCetak.disabled = false; tombolCetak.textContent = 'Cetak / Simpan PDF'; }
+            };
+            window.addEventListener('afterprint', bersihkan, { once: true });
+
+            try {
+                // Tunggu font, MathJax, dan gambar agar browser tidak terus memproses dokumen saat dialog cetak dibuka.
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                if (window.MathJax && MathJax.typesetPromise) {
+                    try {
+                        if (MathJax.typesetClear) MathJax.typesetClear([printArea]);
+                        await MathJax.typesetPromise([printArea]);
+                    } catch (e) { console.warn('Sebagian rumus tidak selesai dirender:', e); }
+                }
+                const gambar = Array.from(printArea.querySelectorAll('img'));
+                await Promise.all(gambar.map(img => {
+                    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+                    if (img.decode) return img.decode().catch(() => Promise.resolve());
+                    return new Promise(resolve => {
+                        img.addEventListener('load', resolve, { once: true });
+                        img.addEventListener('error', resolve, { once: true });
+                        setTimeout(resolve, 8000);
+                    });
+                }));
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                window.focus();
+                window.print();
+                // Beberapa browser mobile tidak selalu mengirim afterprint; bersihkan sebagai pengaman.
+                fallbackTimer = setTimeout(bersihkan, 120000);
+            } catch (err) {
+                console.error('Gagal menyiapkan dokumen PDF:', err);
+                bersihkan();
+                showAlert('Gagal Menyiapkan PDF', 'Terjadi kendala saat menyiapkan dokumen cetak. Silakan coba kembali.');
+            }
         }
 
         function previewCetakSemuaSoalGuru() {
@@ -4619,6 +4664,9 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                         }
                         hasil.push(detail);
                         ambilBerikutnya();
+                    }).withFailureHandler(function(err) {
+                        hideLoading();
+                        showAlert('Gagal Memuat Soal', err && err.message ? err.message : 'Koneksi gagal saat mengambil detail salah satu soal. Silakan coba kembali.');
                     }).getDetailSoal(item.row, currUser.nisn, currUser.role, currUser.sessionToken, item.jenisAsesmen || jenis);
                 }
                 ambilBerikutnya();
