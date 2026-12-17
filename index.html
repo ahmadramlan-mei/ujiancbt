@@ -5,6 +5,7 @@
 /* Pengganti google.script.run agar HTML yang sama berjalan dari GitHub Pages. */
 (function () {
   const WORKER_URL = "https://cbt-d1-staging.ahmadramlan25.workers.dev/";
+  window.CBT_WORKER_URL = WORKER_URL;
   const makeRunner = (success, failure) => new Proxy({}, {
     get(_target, prop) {
       if (prop === "withSuccessHandler") return fn => makeRunner(fn, failure);
@@ -2567,34 +2568,82 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
         let progressServerSedangSimpan = false;
 
         function simpanStateLokal() {
-            if(!currUser.nisn) return;
+            if(!currUser || !currUser.nisn) return;
             const state = { jawabanSiswa: jawabanSiswa, raguRagu: raguRagu, waktuSisa: waktuSisa, indexSoal: indexSaatIni };
             localStorage.setItem('cbt_state_' + currUser.nisn + '_' + encodeURIComponent(currUser.jenisAsesmen || 'Asesmen Harian'), JSON.stringify(state));
 
-            if (isUjianAktif && typeof google !== 'undefined') {
-                const sekarang = Date.now();
-                if (!progressServerSedangSimpan && (sekarang - progressServerTerakhir >= 30000)) {
-                    progressServerSedangSimpan = true;
-                    google.script.run.withSuccessHandler(function() {
-                        progressServerSedangSimpan = false;
-                        progressServerTerakhir = Date.now();
-                    }).withFailureHandler(function() {
-                        progressServerSedangSimpan = false;
-                    }).simpanProgressUjian({
-                        nisn: currUser.nisn,
-                        sessionToken: currUser.sessionToken,
-                        nama: currUser.nama,
-                        kelas: currUser.kelas,
-                        sesi: currUser.sesi,
-                        mapel: document.getElementById('info-mapel-siswa').textContent.replace(/^Mapel:\s*/, ''),
-                        jenisAsesmen: currUser.jenisAsesmen || 'Asesmen Harian',
-                        indexSoal: indexSaatIni,
-                        waktuSisa: waktuSisa,
-                        jawaban: jawabanSiswa,
-                        ragu: raguRagu
-                    });
-                }
+            if (!isUjianAktif || !currUser.sessionToken) return;
+            const sekarang = Date.now();
+            if (progressServerSedangSimpan || (sekarang - progressServerTerakhir < 30000)) return;
+
+            progressServerSedangSimpan = true;
+            const payload = {
+                nisn: currUser.nisn,
+                session_token: currUser.sessionToken,
+                nama: currUser.nama,
+                kelas: currUser.kelas,
+                sesi: currUser.sesi,
+                mapel: document.getElementById('info-mapel-siswa').textContent.replace(/^Mapel:\s*/, ''),
+                assessment_type: currUser.jenisAsesmen || 'Asesmen Harian',
+                question_index: indexSaatIni,
+                remaining_time: waktuSisa,
+                answers: jawabanSiswa,
+                doubtful: raguRagu
+            };
+
+            const workerUrl = window.CBT_WORKER_URL;
+            if (!workerUrl) {
+                simpanProgressMelaluiGasCadangan_(payload);
+                return;
             }
+
+            fetch(workerUrl + "student/progress/save", {
+                method: "POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify(payload),
+                cache: "no-store"
+            }).then(async function(response) {
+                const result = await response.json().catch(function(){ return {status:false,pesan:"Respons Worker tidak valid."}; });
+                if (!response.ok || !result || result.status !== true) {
+                    if (result && result.sessionInvalid) {
+                        progressServerSedangSimpan = false;
+                        showAlert('Sesi Tidak Aktif', result.pesan || 'Sesi ujian tidak aktif. Hubungi pengawas.');
+                        return;
+                    }
+                    throw new Error(result && result.pesan ? result.pesan : 'Autosave langsung ke Worker gagal.');
+                }
+                progressServerSedangSimpan = false;
+                progressServerTerakhir = Date.now();
+            }).catch(function(error) {
+                console.warn('Autosave Worker gagal; mencoba jalur GAS cadangan:', error);
+                simpanProgressMelaluiGasCadangan_(payload);
+            });
+        }
+
+        function simpanProgressMelaluiGasCadangan_(payload) {
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    progressServerSedangSimpan = false;
+                    if (res && res.status) progressServerTerakhir = Date.now();
+                    else console.warn('Autosave GAS cadangan belum berhasil:', res && res.pesan);
+                })
+                .withFailureHandler(function(err) {
+                    progressServerSedangSimpan = false;
+                    console.error('Autosave GAS cadangan gagal:', err);
+                })
+                .simpanProgressUjian({
+                    nisn: payload.nisn,
+                    sessionToken: payload.session_token,
+                    nama: payload.nama,
+                    kelas: payload.kelas,
+                    sesi: payload.sesi,
+                    mapel: payload.mapel,
+                    jenisAsesmen: payload.assessment_type,
+                    indexSoal: payload.question_index,
+                    waktuSisa: payload.remaining_time,
+                    jawaban: payload.answers,
+                    ragu: payload.doubtful
+                });
         }
 
         function showLoading(msg = "Memproses data...") {
@@ -5039,30 +5088,80 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 </div>`;
         }
 
-        function pantauAntreanJawabanCBT_(submissionId, nisn) {
-            google.script.run
-                .withSuccessHandler(function(res) {
-                    if (!res || !res.status || !res.ditemukan) {
-                        setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 1000);
-                        return;
-                    }
-                    if (res.antrean === 'BERHASIL') {
-                        tampilkanHasilUjianCBT_(res.hasil || {});
-                    } else if (res.antrean === 'GAGAL') {
-                        window.cbtSedangMengirim = false;
-                        tampilkanMenungguAntreanCBT_(res.pesan || 'Antrean mengalami kendala. Silakan tekan tombol pemeriksaan/pengiriman ulang atau hubungi pengawas.');
-                        const btn = document.getElementById('cbt-retry-send');
-                        if (btn) btn.classList.remove('hidden');
-                    } else {
-                        tampilkanMenungguAntreanCBT_('Status: ' + res.antrean + '. Jawaban Anda sudah tercatat.');
-                        setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 1000);
-                    }
-                })
-                .withFailureHandler(function() {
-                    tampilkanMenungguAntreanCBT_('Koneksi pemeriksaan sedang terganggu. Jawaban tetap disimpan di perangkat dan akan diperiksa kembali.');
-                    setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn); }, 2500);
-                })
-                .cekStatusPengiriman(submissionId, nisn);
+        function jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt) {
+            const delays = [2000, 3000, 5000, 8000];
+            const delay = delays[Math.min(Math.max(0, attempt || 0), delays.length - 1)];
+            setTimeout(function(){ pantauAntreanJawabanCBT_(submissionId, nisn, (attempt || 0) + 1); }, delay);
+        }
+
+        async function cekStatusAntreanLangsungCBT_(submissionId, nisn) {
+            const token = currUser && currUser.sessionToken ? currUser.sessionToken : '';
+            if (!token || !window.CBT_WORKER_URL) throw new Error('Token sesi atau alamat Worker tidak tersedia.');
+            const response = await fetch(window.CBT_WORKER_URL + 'student/queue/status', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({submission_id:submissionId,nisn:nisn,session_token:token}),
+                cache:'no-store'
+            });
+            const data = await response.json().catch(function(){ return {status:false,pesan:'Respons Worker tidak valid.'}; });
+            if (!response.ok || !data || data.status !== true) {
+                const error = new Error(data && data.pesan ? data.pesan : 'Pemeriksaan status langsung gagal.');
+                error.sessionInvalid = !!(data && data.sessionInvalid);
+                throw error;
+            }
+            return data;
+        }
+
+        function pantauAntreanJawabanCBT_(submissionId, nisn, attempt) {
+            cekStatusAntreanLangsungCBT_(submissionId, nisn).then(function(res) {
+                if (!res || !res.status || !res.ditemukan) {
+                    jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt || 0);
+                    return;
+                }
+                if (res.antrean === 'BERHASIL') {
+                    tampilkanHasilUjianCBT_(res.hasil || {});
+                } else if (res.antrean === 'GAGAL') {
+                    window.cbtSedangMengirim = false;
+                    tampilkanMenungguAntreanCBT_(res.pesan || 'Antrean mengalami kendala. Silakan tekan tombol pemeriksaan/pengiriman ulang atau hubungi pengawas.');
+                    const btn = document.getElementById('cbt-retry-send');
+                    if (btn) btn.classList.remove('hidden');
+                } else {
+                    tampilkanMenungguAntreanCBT_('Status: ' + res.antrean + '. Jawaban Anda sudah tercatat.');
+                    jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt || 0);
+                }
+            }).catch(function(error) {
+                if (error && error.sessionInvalid) {
+                    // Sesi biasanya dicabut setelah hasil berhasil. Coba sekali lewat bridge GAS
+                    // agar kompatibel dengan status hasil yang sudah selesai.
+                    google.script.run
+                        .withSuccessHandler(function(res) {
+                            if (res && res.status && res.antrean === 'BERHASIL') tampilkanHasilUjianCBT_(res.hasil || {});
+                            else jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt || 0);
+                        })
+                        .withFailureHandler(function() { jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt || 0); })
+                        .cekStatusPengiriman(submissionId, nisn);
+                    return;
+                }
+                console.warn('Pemeriksaan antrean langsung gagal:', error);
+                // Jalur GAS hanya menjadi fallback ketika Worker tidak dapat dijangkau.
+                google.script.run
+                    .withSuccessHandler(function(res) {
+                        if (res && res.status && res.ditemukan && res.antrean === 'BERHASIL') {
+                            tampilkanHasilUjianCBT_(res.hasil || {});
+                        } else if (res && res.status && res.ditemukan && res.antrean === 'GAGAL') {
+                            window.cbtSedangMengirim = false;
+                            tampilkanMenungguAntreanCBT_(res.pesan || 'Antrean mengalami kendala.');
+                            const btn = document.getElementById('cbt-retry-send');
+                            if (btn) btn.classList.remove('hidden');
+                        } else {
+                            jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt || 0);
+                        }
+                    })
+                    .withFailureHandler(function() {
+                        jadwalkanPantauAntreanCBT_(submissionId, nisn, attempt || 0);
+                    })
+                    .cekStatusPengiriman(submissionId, nisn);
+            });
         }
 
         function kirimPayloadAntreanCBT_(pending) {
@@ -5109,33 +5208,36 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             if (!pending || !pending.payload || !pending.submissionId) return false;
             currUser = pending.payload;
             tampilkanMenungguAntreanCBT_('Memeriksa apakah jawaban sebelumnya sudah diterima server...');
-            google.script.run
-                .withSuccessHandler(function(res) {
-                    if (res && res.status && res.ditemukan) {
-                        pending.submissionId = res.submissionId || pending.submissionId;
-                        localStorage.setItem('cbt_submission_pending_' + pending.payload.nisn, JSON.stringify(pending));
-                        if (res.antrean === 'GAGAL') {
-                            if (forceRetry) {
-                                kirimPayloadAntreanCBT_(pending);
-                            } else {
-                                tampilkanMenungguAntreanCBT_(res.pesan || 'Pengiriman perlu dicoba kembali.');
-                                const btn = document.getElementById('cbt-retry-send');
-                                if (btn) btn.classList.remove('hidden');
-                            }
+            const prosesStatusPemulihan = function(res) {
+                if (res && res.status && res.ditemukan) {
+                    pending.submissionId = res.submissionId || pending.submissionId;
+                    localStorage.setItem('cbt_submission_pending_' + pending.payload.nisn, JSON.stringify(pending));
+                    if (res.antrean === 'GAGAL') {
+                        if (forceRetry) {
+                            kirimPayloadAntreanCBT_(pending);
                         } else {
-                            pantauAntreanJawabanCBT_(pending.submissionId, pending.payload.nisn);
+                            tampilkanMenungguAntreanCBT_(res.pesan || 'Pengiriman perlu dicoba kembali.');
+                            const btn = document.getElementById('cbt-retry-send');
+                            if (btn) btn.classList.remove('hidden');
                         }
                     } else {
-                        // Jika permintaan awal terputus sebelum antrean tercatat,
-                        // kirim ulang menggunakan ID yang sama agar tetap idempoten.
-                        kirimPayloadAntreanCBT_(pending);
+                        pantauAntreanJawabanCBT_(pending.submissionId, pending.payload.nisn);
                     }
-                })
-                .withFailureHandler(function() {
-                    tampilkanMenungguAntreanCBT_('Belum dapat menghubungi server untuk memeriksa kiriman. Mencoba kembali otomatis.');
-                    setTimeout(function(){ pulihkanPengirimanTertundaCBT_(pending); }, 6000);
-                })
-                .cekStatusPengiriman(pending.submissionId, pending.payload.nisn);
+                } else {
+                    kirimPayloadAntreanCBT_(pending);
+                }
+            };
+            cekStatusAntreanLangsungCBT_(pending.submissionId, pending.payload.nisn)
+                .then(prosesStatusPemulihan)
+                .catch(function() {
+                    google.script.run
+                        .withSuccessHandler(prosesStatusPemulihan)
+                        .withFailureHandler(function() {
+                            tampilkanMenungguAntreanCBT_('Belum dapat menghubungi server untuk memeriksa kiriman. Mencoba kembali otomatis.');
+                            setTimeout(function(){ pulihkanPengirimanTertundaCBT_(pending, forceRetry); }, 6000);
+                        })
+                        .cekStatusPengiriman(pending.submissionId, pending.payload.nisn);
+                });
             return true;
         }
 
