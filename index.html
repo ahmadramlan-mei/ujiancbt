@@ -4,7 +4,7 @@
     <script>
 /* Pengganti google.script.run agar HTML yang sama berjalan dari GitHub Pages. */
 (function () {
-  const WORKER_URL = "https://ujiancbt.ahmadramlan25.workers.dev/";
+  const WORKER_URL = "https://cbt-d1-staging.ahmadramlan25.workers.dev/";
   const makeRunner = (success, failure) => new Proxy({}, {
     get(_target, prop) {
       if (prop === "withSuccessHandler") return fn => makeRunner(fn, failure);
