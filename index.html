@@ -5276,35 +5276,51 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             });
         }
 
-        function kirimPayloadAntreanCBT_(pending) {
+        async function kirimPayloadAntreanCBT_(pending) {
             if (!pending || !pending.payload || !pending.submissionId) return;
-            tampilkanMenungguAntreanCBT_('Mengirim jawaban ke server dan memastikan kiriman tercatat...');
-            const payload = Object.assign({}, pending.payload, {submissionId: pending.submissionId});
-            google.script.run
-                .withSuccessHandler(function(response) {
-                    if (response && response.status && response.diterima) {
-                        pending.submissionId = response.submissionId || pending.submissionId;
-                        localStorage.setItem('cbt_submission_pending_' + pending.payload.nisn, JSON.stringify(pending));
-                        tampilkanMenungguAntreanCBT_(response.pesan || 'Jawaban sudah diterima server. Menunggu proses penilaian.');
-                        pantauAntreanJawabanCBT_(pending.submissionId, pending.payload.nisn);
-                    } else {
-                        // Server belum menerima paket: izinkan mencoba kembali tanpa refresh.
-                        window.cbtSedangMengirim = false;
-                        tampilkanMenungguAntreanCBT_((response && response.pesan) || 'Server belum mengonfirmasi penerimaan jawaban.');
-                        const btn = document.getElementById('cbt-retry-send');
-                        if (btn) btn.classList.remove('hidden');
-                    }
-                })
-                .withFailureHandler(function(err) {
-                    // Tampilkan pesan asli dari Worker agar penyebab penolakan terlihat.
-                    window.cbtSedangMengirim = false;
-                    const detail = (err && err.message) ? String(err.message) : 'Tidak ada rincian kesalahan dari browser.';
-                    tampilkanMenungguAntreanCBT_('Pengiriman belum diterima Firestore. Penyebab: ' + detail + '. Jawaban tetap tersimpan di perangkat. Tekan tombol untuk mencoba kembali.');
-                    const btn = document.getElementById('cbt-retry-send');
-                    if (btn) btn.classList.remove('hidden');
-                    console.error('CBT Firestore submit error:', err);
-                })
-                .simpanJawaban(payload);
+            if (!window.CBT_WORKER_URL) {
+                window.cbtSedangMengirim = false;
+                tampilkanMenungguAntreanCBT_('Alamat Worker tidak tersedia. Jawaban tetap tersimpan di perangkat.');
+                const btn = document.getElementById('cbt-retry-send');
+                if (btn) btn.classList.remove('hidden');
+                return;
+            }
+            tampilkanMenungguAntreanCBT_('Mengirim jawaban ke Cloudflare D1 dan melakukan penilaian...');
+            const payload = Object.assign({}, pending.payload, {
+                submission_id: pending.submissionId,
+                session_token: pending.payload.sessionToken || (currUser && currUser.sessionToken) || '',
+                assessment_type: (currUser && currUser.jenisAsesmen) || pending.payload.jenisAsesmen || 'Asesmen Harian',
+                mapel: (document.getElementById('info-mapel-siswa')?.textContent || '').replace(/^Mapel:\s*/, '').trim()
+            });
+            try {
+                const response = await fetch(window.CBT_WORKER_URL + 'student/submit', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify(payload),
+                    cache: 'no-store'
+                });
+                const data = await response.json().catch(function(){ return {status:false,pesan:'Respons Worker bukan JSON yang valid.'}; });
+                if (!response.ok || !data || data.status !== true || !data.diterima) {
+                    const err = new Error(data && data.pesan ? data.pesan : 'Worker belum mengonfirmasi penerimaan jawaban.');
+                    err.sessionInvalid = !!(data && data.sessionInvalid);
+                    throw err;
+                }
+                pending.submissionId = data.submissionId || pending.submissionId;
+                localStorage.setItem('cbt_submission_pending_' + pending.payload.nisn, JSON.stringify(pending));
+                if (data.antrean === 'BERHASIL' && data.hasil) {
+                    tampilkanHasilUjianCBT_(data.hasil);
+                    return;
+                }
+                tampilkanMenungguAntreanCBT_(data.pesan || 'Jawaban sudah diterima. Memeriksa status penilaian...');
+                pantauAntreanJawabanCBT_(pending.submissionId, pending.payload.nisn);
+            } catch (err) {
+                window.cbtSedangMengirim = false;
+                const detail = err && err.message ? String(err.message) : 'Koneksi ke Worker terputus.';
+                tampilkanMenungguAntreanCBT_('Pengiriman belum terkonfirmasi. Jawaban tetap tersimpan di perangkat. Jangan membuat pengiriman baru; tekan tombol untuk mencoba kembali dengan ID yang sama. Penyebab: ' + detail);
+                const btn = document.getElementById('cbt-retry-send');
+                if (btn) btn.classList.remove('hidden');
+                console.error('CBT D1 direct submit error:', err);
+            }
         }
 
         function ulangKirimAntreanCBT_() {
@@ -5374,7 +5390,8 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                 kelas: currUser.kelas,
                 sesi: currUser.sesi,
                 jawaban: JSON.parse(JSON.stringify(jawabanSiswa || {})),
-                sessionToken: currUser.sessionToken
+                sessionToken: currUser.sessionToken,
+                jenisAsesmen: currUser.jenisAsesmen || 'Asesmen Harian'
             };
             // Gunakan ID yang sama jika sudah ada kiriman tertunda di perangkat.
             const key = 'cbt_submission_pending_' + currUser.nisn;
