@@ -2241,6 +2241,9 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                     <button onclick="previewCetakSemuaSoalGuru()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-semibold transition shadow-md h-[42px] whitespace-nowrap">
                         Preview / Cetak Semua Soal Mapel
                     </button>
+                    <button id="btn-hapus-soal-massal" onclick="konfirmasiHapusSoalMassal()" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg font-semibold transition shadow-md h-[42px] whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Hapus Terpilih (<span id="jumlah-soal-terpilih">0</span>)
+                    </button>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
@@ -2251,7 +2254,12 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                                     <th class="p-4 font-semibold w-24">Kelas</th>
                                     <th class="p-4 font-semibold w-20">Tipe</th>
                                     <th class="p-4 font-semibold">Teks Pertanyaan</th>
-                                    <th class="p-4 font-semibold w-32 text-center">Aksi</th>
+                                    <th class="p-4 font-semibold w-32 text-center">
+                                        <label class="inline-flex items-center justify-center gap-2">
+                                            <input id="pilih-semua-soal-ringkasan" type="checkbox" onchange="pilihSemuaSoalRingkasan(this.checked)" aria-label="Pilih semua soal yang tampil" class="w-4 h-4 rounded border-slate-300">
+                                            <span>Aksi</span>
+                                        </label>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody id="tabel-ringkasan-soal" class="text-sm divide-y divide-slate-100">
@@ -4475,11 +4483,114 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
             }
         }
 
+        // ======================================================
+        // HAPUS SOAL MASSAL GURU - TAMBAHAN TERISOLASI TAHAP 6
+        // Pemilihan menggunakan ID soal D1, bukan nomor baris tabel.
+        // ======================================================
+        let daftarIdSoalMassalPending = [];
+        let jenisSoalMassalPending = '';
+
+        function escapeAtributSoal(teks) {
+            return String(teks == null ? '' : teks)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function ambilCheckboxSoalMassal() {
+            return Array.from(document.querySelectorAll('#tabel-ringkasan-soal .pilih-soal-massal'));
+        }
+
+        function resetPilihanSoalMassal() {
+            const label = document.getElementById('jumlah-soal-terpilih');
+            const tombol = document.getElementById('btn-hapus-soal-massal');
+            const semua = document.getElementById('pilih-semua-soal-ringkasan');
+            if (label) label.textContent = '0';
+            if (tombol) tombol.disabled = true;
+            if (semua) { semua.checked = false; semua.indeterminate = false; }
+        }
+
+        function perbaruiJumlahSoalTerpilih() {
+            const checks = ambilCheckboxSoalMassal();
+            const jumlah = checks.filter(x => x.checked).length;
+            const label = document.getElementById('jumlah-soal-terpilih');
+            const tombol = document.getElementById('btn-hapus-soal-massal');
+            const semua = document.getElementById('pilih-semua-soal-ringkasan');
+            if (label) label.textContent = String(jumlah);
+            if (tombol) tombol.disabled = jumlah === 0;
+            if (semua) {
+                semua.checked = checks.length > 0 && jumlah === checks.length;
+                semua.indeterminate = jumlah > 0 && jumlah < checks.length;
+            }
+        }
+
+        function pilihSemuaSoalRingkasan(checked) {
+            ambilCheckboxSoalMassal().forEach(x => { x.checked = !!checked; });
+            perbaruiJumlahSoalTerpilih();
+        }
+
+        function konfirmasiHapusSoalMassal() {
+            if (!currUser || String(currUser.role || '').toLowerCase() !== 'guru') {
+                return showAlert('Akses Ditolak', 'Fitur hapus massal hanya tersedia untuk akun guru.');
+            }
+            const terpilih = ambilCheckboxSoalMassal().filter(x => x.checked);
+            if (!terpilih.length) return showAlert('Belum Ada Pilihan', 'Centang soal yang ingin dihapus terlebih dahulu.');
+            if (terpilih.length > 2000) return showAlert('Terlalu Banyak Soal', 'Maksimal 2.000 soal dapat dihapus dalam satu proses.');
+
+            const jenis = String(terpilih[0].dataset.jenisAsesmen || '');
+            if (!jenis || terpilih.some(x => String(x.dataset.jenisAsesmen || '') !== jenis)) {
+                return showAlert('Tidak Dapat Diproses', 'Jenis asesmen pada pilihan berbeda atau tidak valid. Muat ulang daftar soal.');
+            }
+            const ids = terpilih.map(x => String(x.dataset.idSoal || '').trim());
+            if (ids.some(x => !x) || new Set(ids).size !== ids.length) {
+                return showAlert('Data Pilihan Tidak Valid', 'Ada ID soal kosong atau ganda. Muat ulang daftar soal sebelum menghapus.');
+            }
+
+            daftarIdSoalMassalPending = ids.slice();
+            jenisSoalMassalPending = jenis;
+            showAlert('Konfirmasi Hapus Massal',
+                'Anda akan menghapus permanen ' + ids.length + ' soal dari bank ' + jenis + '. Tindakan ini tidak dapat dibatalkan. Lanjutkan?',
+                true, 'eksekusiHapusSoalMassal()');
+        }
+
+        function eksekusiHapusSoalMassal() {
+            const ids = daftarIdSoalMassalPending.slice();
+            const jenis = jenisSoalMassalPending;
+            if (!ids.length || !jenis) return showAlert('Tidak Ada Data', 'Daftar soal yang akan dihapus tidak tersedia. Silakan pilih ulang.');
+            if (!currUser || String(currUser.role || '').toLowerCase() !== 'guru') {
+                daftarIdSoalMassalPending = []; jenisSoalMassalPending = '';
+                return showAlert('Akses Ditolak', 'Sesi akun guru tidak tersedia. Silakan masuk kembali.');
+            }
+
+            showLoading('Memverifikasi dan menghapus ' + ids.length + ' soal...');
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    hideLoading();
+                    daftarIdSoalMassalPending = [];
+                    jenisSoalMassalPending = '';
+                    if (!res || res.status !== true) {
+                        showAlert('Gagal Menghapus', res && res.pesan ? res.pesan : 'Penghapusan massal tidak berhasil.');
+                        return;
+                    }
+                    showAlert('Penghapusan Berhasil', res.pesan || 'Soal terpilih berhasil dihapus.');
+                    loadRingkasanSoal();
+                })
+                .withFailureHandler(function(err) {
+                    hideLoading();
+                    daftarIdSoalMassalPending = [];
+                    jenisSoalMassalPending = '';
+                    showAlert('Kesalahan Server', err && err.message ? err.message : 'Terjadi kesalahan saat menghapus soal.');
+                })
+                .hapusSoalMassalGuru(ids, currUser.nisn, currUser.role, currUser.sessionToken, jenis);
+        }
+
         function loadRingkasanSoal() {
             const mapelFilter = document.getElementById('filter-mapel-ringkasan').value;
             const kelasFilter = document.getElementById('filter-kelas-ringkasan').value;
             const jenisFilter = document.getElementById('filter-jenis-asesmen-ringkasan').value;
             const tbody = document.getElementById('tabel-ringkasan-soal');
+            resetPilihanSoalMassal();
             tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-500">Sedang memuat data dari database...</td></tr>';
 
             google.script.run.withSuccessHandler(function(data) {
@@ -4498,6 +4609,7 @@ body { font-family: Arial, Helvetica, sans-serif !important; }
                             <td class="p-4"><span class="bg-slate-100 text-slate-600 border border-slate-200 px-2 py-1 rounded text-xs font-mono font-semibold">${s.tipe}</span></td>
                             <td class="p-4 text-slate-600 text-sm whitespace-pre-wrap">${cleanPertanyaan}</td>
                             <td class="p-4 text-center whitespace-nowrap">
+                                <input type="checkbox" class="pilih-soal-massal w-4 h-4 rounded border-slate-300 align-middle mr-2" data-id-soal="${escapeAtributSoal(s.id || '')}" data-jenis-asesmen="${escapeAtributSoal(s.jenisAsesmen || '')}" onchange="perbaruiJumlahSoalTerpilih()" aria-label="Pilih soal ini">
                                 <button onclick="editSoal(${s.row}, '${s.jenisAsesmen}')" class="text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-xs font-bold transition mr-1">Edit</button>
                                 <button onclick="konfirmasiHapusSoal(${s.row}, '${s.jenisAsesmen}')" class="text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">Hapus</button>
                             </td>
